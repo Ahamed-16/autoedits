@@ -29,6 +29,9 @@ _GOOD_SCENES = [
     {"type": "hook", "narration": "What does a Hilux cost?"},
     {"type": "stat", "label": "Hilux from", "value": 120900,
      "narration": "The Hilux starts at 120,900 dirhams."},
+    {"type": "compare", "title": "Hilux price range",
+     "rows": [{"name": "Hilux GL", "value": 120900}, {"name": "Hilux top trim", "value": 164900}],
+     "narration": "The Hilux runs from 120,900 to 164,900 dirhams across its trims."},
     {"type": "verdict", "narration": "Start with the GL."},
     {"type": "question", "narration": "Petrol or diesel?"}]
 _THIN_SCENES = [

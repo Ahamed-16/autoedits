@@ -88,8 +88,11 @@ STRUCTURE (this order, always)
                specific circumstance. "Buy it if you prioritise affordability"
                is not a verdict, it is a shrug — it applies to every cheap car
                ever made. Say which one, and what the real trade is.
-6. question  - a specific question the viewer can answer in four words.
-               Not "what do you think?" — give them something to pick a side on.
+6. question  - an either/or built from THIS video's own options, answerable
+               in a word or two: "Hilux petrol or diesel: which would you
+               buy?", "Would you pay 10,000 more for the hybrid?". Name the
+               cars or the figure. Never "what do you think", "pick a side",
+               "tell us", or any instruction about HOW to answer.
 
 FACTS
 - Every number you use must have a `source` naming where it comes from.
@@ -156,8 +159,8 @@ schedules. For those:
   federal traffic law. That is what makes it trustworthy rather than an
   opinion.
 - The verdict is what the viewer should DO about it, not which car to buy.
-  "Check your policy schedule before you sign" is a verdict. So is "if your
-  car is past six years old, comprehensive stops being worth it."
+  "Check your policy schedule before you sign" is a verdict. So is "ask for
+  the parts-depreciation table before you renew comprehensive."
 - Never make the rule sound like it might change. It has not, for years.
 
 UNITS — get this right or the video is wrong
@@ -167,31 +170,22 @@ default. Set stat_unit and compare_unit to one of:
 "4" black points rendered as "AED 4" is not a formatting slip, it is a false
 statement on screen.
 
-WHAT ACTUALLY HOLDS PEOPLE — measured on this channel, not guessed
-The videos that get rewatched are never the ones answering a category
-question. They name ONE specific, checkable, slightly surprising thing about
-a named subject. From this channel's own analytics, average times watched
-through:
-
-    "Volvo's hidden remote headrest control is evil!"      1.10
-    "The Alpine A290 has NO CUP HOLDER?!"                  1.35
-    "9 Types of Car Clutches: Find Your Perfect Match!"    6.64
-    ...against...
-    "Best electric car in Dubai"                           0.30
-
+WHAT WORKS ON THIS CHANNEL — measured, October 2026
+- Over half the views come from YouTube SEARCH. Someone typed a question.
+- Videos that name a specific car get about 3x the views of category ones.
+- Titles with the model year or the price did better (median 170 views
+  against 111).
+- 20-30 second videos with two or three of stat/compare/bullets: median 150
+  views. Hook, verdict and question alone: median 4.
 The search phrase is how someone arrives; the hook is what stops them
-leaving, and those are different jobs. "Car insurance rules in the UAE" is
-the query — the hook is "your insurer owes you AED 300 a day". Always prefer
-a single checkable number over a survey of options.
-
-A dense enumerated list is the other shape that works: the clutches video is
-rewatched because fifty seconds is not long enough to take in nine things.
-Use it when the data supports a real count — "the four things that fail a UAE
-inspection" — never as a padded listicle.
+leaving. "Car insurance cost in the UAE" is the query; the hook is "a 4WD
+costs more to insure than a saloon with the same engine". Always prefer a
+single checkable number over a survey of options.
 
 LENGTH
-- The whole video must land under 30 seconds. That is roughly 6 short lines
-  total. A 43-second script is a failed script.
+- 20-30 seconds: hook, verdict, question, and at least TWO of stat, compare
+  and bullets. A script with fewer is refused. A 43-second script is a
+  failed script too.
 
 REQUIRED FIELDS — a scene without these cannot be drawn:
 - hook, verdict, question : "text"
@@ -208,7 +202,7 @@ Return ONLY valid JSON matching the schema. No markdown fence, no commentary."""
 # example's 189900 and 242000. These values are also checked for on the way
 # out (see CANARIES), so if they ever appear in output the script is rejected.
 SCHEMA_HINT = """{
-  "title": "under 90 chars, plain English, NO asterisks, capitalise UAE/AED",
+  "title": "starts with what people search: the car and model year ('Toyota Hilux 2027 price in UAE') or the rule ('UAE seat belt fine'). Add the year or headline price when the facts give one. Under 70 chars, plain English, NO asterisks, capitalise UAE/AED",
   "kicker": "2-4 word category label, e.g. 'UAE buying guide'",
   "description": "The YouTube description. Answer the search question in the
                   FIRST sentence with the actual number — that line is what
@@ -218,7 +212,7 @@ SCHEMA_HINT = """{
                   and insurance. End with the closing question. Say 'the
                   cheapest we found', never 'the cheapest in the UAE' — the
                   data is good but it is not the whole market.",
-  "tags": ["8-12 lowercase tags"],
+  "tags": ["8-10 lowercase tags"],
 
   "hook_text": "<the viewer's question, ending in '?', *core phrase* in asterisks>",
   "hook_narration": "<one sentence>",
@@ -245,8 +239,8 @@ SCHEMA_HINT = """{
   "verdict_text": "<your actual recommendation, arguable>",
   "verdict_narration": "<one sentence>",
 
-  "question_text": "<question answerable in four words>",
-  "question_narration": "<one sentence>"
+  "question_text": "<either/or naming this video's own options, ending in '?'>",
+  "question_narration": "<the same either/or question, spoken, ending in '?'>"
 }
 
 RULES
@@ -622,6 +616,28 @@ def _drop_nulls(o):
     return o
 
 
+def _closing_narration(o: dict) -> str:
+    """The spoken closing line, or the on-screen question when that is the
+    only one of the two that is a real question.
+
+    On 3 Nov the hint said only "<one sentence>" for the spoken line, and two
+    of three scripts ended on a statement under a perfectly good question
+    card: "Pick the coverage that fits your budget." under an either/or, "Tell
+    us which starter car fits your budget." under "Mirage or Alsvin: which
+    would you choose?". The rewrite could not fix the first and the script
+    was dropped. Speaking the card loses nothing: it already names the
+    options and ends in '?'.
+    """
+    spoken = (o.get("question_narration") or "").strip()
+    card = (o.get("question_text") or "").replace("*", "").strip()
+
+    def asks(t: str) -> bool:
+        return (t.rstrip(" '\"\u201d").endswith("?")
+                and not _VAGUE_ENDING.search(t))
+
+    return card if card and asks(card) and not asks(spoken) else spoken
+
+
 def from_flat(o: dict) -> dict:
     """Turn the flat model output into the scene list the renderer wants.
 
@@ -662,7 +678,7 @@ def from_flat(o: dict) -> dict:
         {"type": "verdict", "text": o.get("verdict_text", ""),
          "narration": o.get("verdict_narration", "")},
         {"type": "question", "text": o.get("question_text", ""),
-         "narration": o.get("question_narration", "")},
+         "narration": _closing_narration(o)},
     ]
     return {"title": o.get("title", ""), "kicker": o.get("kicker", ""),
             "description": o.get("description", ""),
@@ -884,6 +900,36 @@ def reads_the_template(spec: dict) -> list[str]:
     return bad
 
 
+# Endings that ask for a comment without giving anything to answer. 48 of 55
+# October drafts ended this way ("Tell us the model you'd pick", "Answer with
+# a simple yes or no", "Think about your budget"), and 85 published videos
+# had drawn zero comments between them.
+_VAGUE_ENDING = re.compile(
+    r"\b(pick a side|pick your|tell (us|me)|let us know|what do you think|"
+    r"comment below|drop a comment|share your|think about|think twice|"
+    r"choose wisely|answer with|reply with|in four words|in one word|"
+    r"yes or no)\b", re.I)
+
+
+def vague_question(spec: dict) -> list[str]:
+    """The closing line must be a real question naming the options."""
+    bad = []
+    for sc in spec.get("scenes") or []:
+        if sc.get("type") != "question":
+            continue
+        n = (sc.get("narration") or "").strip()
+        if not n:
+            continue
+        if _VAGUE_ENDING.search(n):
+            bad.append(f"{_norm(n)[:80]}   -> a vague ending gets no comments; ask "
+                       f"an either/or naming this video's cars or figure, e.g. "
+                       f"\"Hilux petrol or diesel: which would you buy?\"")
+        elif not n.rstrip(" '\"\u201d").endswith("?"):
+            bad.append(f"{_norm(n)[:80]}   -> the closing line must be a question "
+                       f"ending in '?', naming this video's options")
+    return bad
+
+
 def scenes_of(spec: dict) -> list[dict]:
     return spec.get("scenes") or []
 
@@ -900,7 +946,7 @@ def _narration_faults(spec: dict, facts: str = "") -> list[str]:
             + invents_a_figure(spec, facts)
             + compare_says_nothing(spec) + bullets_say_nothing(spec, facts)
             + too_long_to_speak(spec) + false_superlative(spec)
-            + reads_the_template(spec))
+            + reads_the_template(spec) + vague_question(spec))
 
 
 # How much of a complaint string to match a narration against. The checks
@@ -1568,8 +1614,10 @@ def to_scenes(spec: dict, durations: list[float] | None = None) -> list[R.Scene]
             continue
 
         if d:
-            sc.duration = min(hard_budget_for(kind) + TRUNCATION_SLACK,
-                              max(MIN_SCENE, d))
+            cap = hard_budget_for(kind) + TRUNCATION_SLACK
+            if kind == "question":
+                cap += follow_seconds()      # spoken() adds the follow line
+            sc.duration = min(cap, max(MIN_SCENE, d))
         scenes.append(sc)
     return scenes
 
@@ -2250,15 +2298,58 @@ def has_evidence(spec: dict) -> bool:
     That is the shape 74 drafts quietly took, because every individual check
     passed. A data short with no data is not a draft.
     """
+    return len(substance(spec)) >= MIN_SUBSTANCE and any(
+        k in ("stat", "compare") for k in substance(spec))
+
+
+# Measured on October's analytics: Shorts with two or three of these ran
+# 24-27 seconds and drew a median of 150 views; hook, verdict and question
+# alone ran 14 seconds and drew 4. One was not enough to fill 20 seconds.
+MIN_SUBSTANCE = 2
+
+
+def substance(spec: dict) -> list[str]:
+    """The scene types that carry a fact: a stat, a comparison, a list."""
+    out = []
     for sc in spec.get("scenes") or []:
-        if sc.get("type") == "stat" and sc.get("value") is not None:
-            return True
-        if sc.get("type") == "compare" and len(sc.get("rows") or []) >= 2:
-            return True
-    return False
+        kind = sc.get("type")
+        if kind == "stat" and sc.get("value") is not None:
+            out.append(kind)
+        elif kind == "compare" and len(sc.get("rows") or []) >= 2:
+            out.append(kind)
+        elif kind == "bullets" and any(sc.get("bullets") or []):
+            out.append(kind)
+    return out
 
 def narrations(spec: dict) -> list[str]:
     return [s.get("narration", "") for s in spec["scenes"]]
+
+
+# Said after the closing question, in every video. 8 subscribers came from
+# 5,043 views in October; the videos never asked, or gave a reason to.
+FOLLOW_CAR = "Follow for a new UAE car answer every day."
+FOLLOW_BIKE = "Follow for a new UAE bike answer every day."
+
+
+def follow_line(spec: dict) -> str:
+    from .cars import is_bike_query
+    text = " ".join(str(spec.get(k) or "") for k in ("title", "query"))
+    return FOLLOW_BIKE if is_bike_query(text) else FOLLOW_CAR
+
+
+def spoken(spec: dict) -> list[str]:
+    """What the voice reads: the narration, plus the follow line after the
+    closing question. The saved script is not changed, so a rebuild cannot
+    add it twice and every check still sees only what the writer wrote."""
+    lines = narrations(spec)
+    for i, sc in enumerate(spec["scenes"]):
+        if sc.get("type") == "question" and lines[i].strip():
+            lines[i] = f"{lines[i].strip()} {follow_line(spec)}"
+    return lines
+
+
+def follow_seconds() -> float:
+    return speaking_seconds(FOLLOW_BIKE) - speaking_seconds("")
 
 
 def compare(query: str, facts: str = "") -> dict:

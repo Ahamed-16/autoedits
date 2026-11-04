@@ -94,6 +94,10 @@ _GOOD = {"title": "Toyota Hilux 2027 price in UAE", "tags": [], "scenes": [
     {"type": "stat", "label": "Hilux from", "value": 120900, "prefix": "AED",
      "source": "https://www.toyota.ae/en/new-cars/hilux",
      "narration": "The Hilux starts at 120,900 dirhams."},
+    {"type": "compare", "title": "Hilux price range", "prefix": "AED",
+     "rows": [{"name": "Hilux GL", "value": 120900}, {"name": "Hilux top trim", "value": 164900}],
+     "source": "https://www.toyota.ae/en/new-cars/hilux",
+     "narration": "The Hilux runs from 120,900 to 164,900 dirhams across its trims."},
     {"type": "verdict", "text": "Start with the GL.", "narration": "Start with the GL."},
     {"type": "question", "text": "Petrol or diesel?", "narration": "Petrol or diesel?"}]}
 
@@ -103,7 +107,7 @@ def test_from_spec_refuses_a_failing_script_before_the_voice():
     template line in it went straight to the voice and the render."""
     import copy
     bad = copy.deepcopy(_GOOD)
-    bad["scenes"][3]["narration"] = "Answer in four words."
+    bad["scenes"][4]["narration"] = "Answer in four words."
     text, reached, _ = _render_spec(bad)
     assert "refused" in text and "four words" in text, text
     assert reached == [], f"reached {reached} with a failing script"
@@ -117,7 +121,7 @@ def test_from_spec_lets_a_clean_script_through():
 def test_rebuild_checks_and_retires_the_old_draft():
     import copy
     bad = copy.deepcopy(_GOOD)
-    bad["scenes"][3]["narration"] = "Answer in four words."
+    bad["scenes"][4]["narration"] = "Answer in four words."
     text, reached, _ = _render_spec(bad, "rebuild", voice_exists=True)
     assert "refused" in text and reached == [], (text, reached)
     text, reached, superseded = _render_spec(_GOOD, "rebuild", voice_exists=True)
@@ -265,7 +269,7 @@ def _run_built(topics, covered, n, mine=()):
     D.next_topics = lambda k, match=None: [
         {"id": i, "query": q} for i, q in enumerate(topics)
         if match is None or match(q)][:k]
-    P.facts_for = lambda q: "a row" if q in covered else ""
+    P.facts_for = lambda q: "a row\nanother row" if q in covered else ""
     P.make_one = lambda row: built.append(row["query"])
     try:
         buf = io.StringIO()
@@ -314,7 +318,7 @@ def test_a_night_with_nothing_to_build_says_what_to_do():
     assert "nothing was built" in text, (
         "a night that built nothing never said so:\n" + text)
     assert "Add rows to data/cars.csv" in text, "no next step was offered"
-    assert "No data for 2" in text, "the uncovered topics were not named"
+    assert "Too little data for 2" in text, "the uncovered topics were not named"
     assert made == [], made
 
 
@@ -323,7 +327,32 @@ def test_a_productive_night_reports_what_it_built():
                         covered={"cheapest cars in uae"})
     assert "1 buildable car topic in the queue" in text, text
     assert "nothing was built" not in text, "claimed failure on a working night"
-    assert "No data for 1" in text, "did not name the one it skipped"
+    assert "Too little data for 1" in text, "did not name the one it skipped"
+
+
+def test_a_topic_with_one_row_is_not_built_but_is_listed():
+    """3 Nov: 'shark abu dhabi' matched one row, could not make the two
+    evidence scenes, was skipped and left queued to take a slot again."""
+    real_next, real_facts, real_make = D.next_topics, P.facts_for, P.make_one
+    real_mine = D.hand_written
+    D.hand_written = lambda: set()
+    built = []
+    topics = ["byd shark 6 price in uae", "toyota land cruiser price in uae"]
+    D.next_topics = lambda k, match=None: [
+        {"id": i, "query": q} for i, q in enumerate(topics)
+        if match is None or match(q)][:k]
+    P.facts_for = lambda q: "one row" if "shark" in q else "a row\nanother row"
+    P.make_one = lambda row: built.append(row["query"])
+    try:
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            P.run(3)
+    finally:
+        D.next_topics, P.facts_for, P.make_one = real_next, real_facts, real_make
+        D.hand_written = real_mine
+    text = buf.getvalue()
+    assert built == ["toyota land cruiser price in uae"], built
+    assert "byd shark 6 price in uae (1 row)" in text, text
 
 
 def test_a_buildable_topic_below_the_window_is_found():
@@ -341,7 +370,7 @@ def test_a_buildable_topic_below_the_window_is_found():
             for i in range(400):
                 D.add_topic(f"nodata subject{i} in uae", demand=10.0 + i)
             D.add_topic("toyota land cruiser price in uae", demand=1.0)
-            P.facts_for = lambda q: "a row" if q.startswith("toyota") else ""
+            P.facts_for = lambda q: "a row\nanother" if q.startswith("toyota") else ""
             P.make_one = lambda row: built.append(row["query"])
             with redirect_stdout(io.StringIO()):
                 P.run(2)
@@ -374,6 +403,35 @@ def test_junk_reason_on_real_queue_phrases():
         assert junk_reason(q), f"kept junk: {q!r}"
     for q in fine:
         assert junk_reason(q) is None, f"{q!r}: {junk_reason(q)}"
+
+
+def test_named_cars_take_the_car_slots_with_a_rules_night_every_other_day():
+    from datetime import date
+    rows = [{"query": q} for q in [
+        "car loan uae banks", "toyota hilux price in uae", "uae seat belt fine",
+        "nissan patrol price in uae", "land cruiser 70 series uae"]]
+    odd = date.fromordinal(739000 + 1)
+    even = date.fromordinal(739000)
+    picked = [r["query"] for r in P.prefer_named(rows, 2, set(), odd)]
+    assert picked == ["toyota hilux price in uae", "nissan patrol price in uae"], picked
+    picked = [r["query"] for r in P.prefer_named(rows, 2, set(), even)]
+    assert picked == ["car loan uae banks", "toyota hilux price in uae"], picked
+    # A topic you added by hand goes first, named or not.
+    picked = [r["query"] for r in P.prefer_named(rows, 2, {"uae seat belt fine"}, odd)]
+    assert picked[0] == "uae seat belt fine", picked
+    # With no named topics left, the slots still fill.
+    picked = P.prefer_named([{"query": "car loan uae banks"}], 2, set(), odd)
+    assert len(picked) == 1
+
+
+def test_names_a_car():
+    from autoedits.cars import names_a_car
+    for q in ["land cruiser 70 series uae", "toyota rav4 uae off road", "hilux price uae",
+              "mercedes-benz g class uae"]:
+        assert names_a_car(q), q
+    for q in ["car loan uae banks", "best affordable car in uae", "city car in dubai",
+              "free parking dubai", "car insurance uae"]:
+        assert not names_a_car(q), q
 
 
 if __name__ == "__main__":

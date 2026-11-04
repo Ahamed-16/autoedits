@@ -47,6 +47,8 @@ CASES: list[tuple[str, list[str], list[str]]] = [
     # Vocabulary bridges: nobody types the word a spec sheet uses.
     ("7 seater car in dubai", ["MPV", "seat", "Large", "Full"], []),
     ("best first car in uae", ["Hatchback", "Sedan", "Compact"], []),
+    # The brand was outranked by every cheaper hatchback (3 Nov).
+    ("best first car in uae bmw", ["BMW"], []),
 
     # Price-ranked questions. These are about RANKING, which is why each one
     # names the row that must lead: a cheapest-X video whose first figure is

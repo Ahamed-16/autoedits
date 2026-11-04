@@ -714,6 +714,113 @@ def test_a_long_fact_list_is_trimmed_to_leave_the_reply_room():
     assert S.fit_facts(short, build) == short
 
 
+# ----------------------------------------------------- growth, 30 Oct 2026 --
+
+def test_a_vague_ending_is_refused_and_a_real_question_passes():
+    """48 of 55 October endings asked for nothing answerable; 85 published
+    videos had zero comments between them."""
+    vague = ["Tell us the model you'd pick.", "Answer with a simple yes or no.",
+             "Think about your budget and long-term value.",
+             "Pick your choice in four words.", "Pick a side: unpaid fines or RTA rules.",
+             "Pick the model that matches your needs."]
+    good = ["Hilux petrol or diesel: which would you buy?",
+            "Would you pay 10,000 more for the hybrid?",
+            "Which Land Cruiser would you buy, the GXR or the VXR?"]
+    for n in vague:
+        spec = {"scenes": [{"type": "question", "text": "x?", "narration": n}]}
+        assert S.vague_question(spec), f"passed: {n!r}"
+    for n in good:
+        spec = {"scenes": [{"type": "question", "text": "x?", "narration": n}]}
+        assert not S.vague_question(spec), f"refused: {n!r}"
+    spec = {"scenes": [{"type": "question", "text": "x?",
+                        "narration": "Tell us the model you'd pick."}]}
+    assert any("vague ending" in f for f in S._narration_faults(spec)), \
+        "the ending check is not part of the narration checks"
+
+
+def test_one_substance_scene_is_not_enough():
+    """Hook, verdict and question alone drew a median of 4 views; two or three
+    of stat/compare/bullets drew 150."""
+    base = [{"type": "hook", "text": "q?"}, {"type": "verdict", "text": "v"},
+            {"type": "question", "text": "q?"}]
+    stat = {"type": "stat", "label": "x", "value": 1}
+    comp = {"type": "compare", "rows": [{"name": "a", "value": 1}, {"name": "b", "value": 2}]}
+    bull = {"type": "bullets", "bullets": ["a 500 fine"]}
+    assert not S.has_evidence({"scenes": base + [stat]})
+    assert S.has_evidence({"scenes": base + [stat, comp]})
+    assert S.has_evidence({"scenes": base + [stat, bull]})
+    assert not S.has_evidence({"scenes": base + [bull, dict(bull)]}), \
+        "two lists and no figure on screen is still not a data short"
+
+
+def test_the_follow_line_is_spoken_but_never_saved():
+    spec = {"title": "Toyota Hilux 2027 price in UAE", "scenes": [
+        {"type": "hook", "narration": "What does a Hilux cost?"},
+        {"type": "question", "narration": "Petrol or diesel: which would you buy?"}]}
+    said = S.spoken(spec)
+    assert said[0] == "What does a Hilux cost?"
+    assert said[1].endswith(S.FOLLOW_CAR) and said[1].startswith("Petrol or diesel")
+    assert spec["scenes"][1]["narration"] == "Petrol or diesel: which would you buy?"
+    assert S.spoken(spec) == said, "speaking twice added the line twice"
+    bike = {"title": "Motorcycle helmet fine in UAE",
+            "scenes": [{"type": "question", "narration": "Would you risk it?"}]}
+    assert S.spoken(bike)[0].endswith(S.FOLLOW_BIKE)
+
+
+def test_the_question_scene_holds_the_follow_line_without_cutting_it():
+    spec = {"title": "Hilux price", "scenes": [
+        {"type": "hook", "text": "Hilux?", "narration": "a"},
+        {"type": "question", "text": "Petrol or diesel?", "narration": "b"}]}
+    question_audio = S.hard_budget_for("question") + S.follow_seconds() + 1.0
+    durations = [3.0, question_audio]
+    scenes = S.to_scenes(spec, durations)
+    assert S.truncation_seconds(scenes, durations) == 0, \
+        "a full-length question plus the follow line was cut"
+
+
+def test_the_brief_no_longer_teaches_the_mistakes_it_caused():
+    """#63 and #82 read out 'AED 300 a day' as a fact; #73 inverted the
+    six-years-old comprehensive line. Both were examples in SYSTEM."""
+    assert "300 a day" not in S.SYSTEM
+    assert "six years old" not in S.SYSTEM
+    assert "answer in four words" not in S.SCHEMA_HINT.lower()
+    assert "Volvo" not in S.SYSTEM, "the evidence section still quotes deleted clips"
+
+
+def test_the_end_card_carries_the_follow_line():
+    from autoedits import render as R
+    assert R.QuestionScene("Petrol or diesel?").cta == R.T.SCREEN_CTA
+    assert "every day" in R.T.END_CTA and "weekly" not in R.T.END_CTA
+
+
+def test_the_tag_count_asked_for_fits_the_schema():
+    """The hint asked for 8-12 tags while the schema allowed 10, so Groq
+    rejected a whole script with HTTP 400 for having 11 (3 Nov)."""
+    import re as _re
+    most = S.OLLAMA_SCHEMA["properties"]["tags"]["maxItems"]
+    asked = _re.search(r'"tags": \["(\d+)-(\d+) lowercase tags"\]', S.SCHEMA_HINT)
+    assert asked, "tag hint not found"
+    assert int(asked.group(2)) <= most, f"hint asks for up to {asked.group(2)}, schema allows {most}"
+
+
+def test_a_statement_under_a_good_question_card_speaks_the_card():
+    """3 Nov: 'Pick the coverage that fits your budget.' was spoken under an
+    either/or card; the rewrite failed and the script was dropped."""
+    o = {"question_text": "*Mirage* or Alsvin: which would you choose?",
+         "question_narration": "Tell us which starter car fits your budget."}
+    q = [sc for sc in S.from_flat(o)["scenes"] if sc["type"] == "question"][0]
+    assert q["narration"] == "Mirage or Alsvin: which would you choose?"
+    assert not S.vague_question({"scenes": [q]})
+    # A real spoken question is left alone, and a bad card is not spoken.
+    o2 = {"question_text": "Mirage or Alsvin?",
+          "question_narration": "Would you save 3,000 with the Mirage, or take the Alsvin?"}
+    q2 = [sc for sc in S.from_flat(o2)["scenes"] if sc["type"] == "question"][0]
+    assert q2["narration"] == o2["question_narration"]
+    o3 = {"question_text": "Tell us your pick", "question_narration": "Pick one."}
+    q3 = [sc for sc in S.from_flat(o3)["scenes"] if sc["type"] == "question"][0]
+    assert q3["narration"] == "Pick one.", "a vague card replaced the line"
+
+
 if __name__ == "__main__":
     bad = 0
     for name, fn in sorted(globals().items()):

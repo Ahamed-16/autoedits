@@ -825,6 +825,35 @@ def _subject_vocab(pool: str) -> frozenset[str]:
     return frozenset(v)
 
 
+# Model-name tokens that are also ordinary words, so they cannot mark a
+# phrase as naming a car on their own ("city car", "free parking").
+_PLAIN_MODEL_WORDS = _fold({"city", "door", "free", "awd", "gran", "edge",
+                            "sport", "plus", "pro", "max", "line", "cross",
+                            "land", "series", "class", "coupe", "star", "one"})
+
+
+@lru_cache(maxsize=1)
+def _car_names() -> tuple[frozenset[str], frozenset[str]]:
+    brands, models = set(), set()
+    for r in load():
+        brands.add(r.get("brand", "").lower())
+        for w in _tokens(r.get("model", "")):
+            if len(w) >= 3 and not w.isdigit():
+                models.add(w)
+    generic = (STOPWORDS | CATEGORY_WORDS | FACT_WORDS | AFTER_BRAND_OK
+               | CHEAP_WORDS | INTENT_WORDS | _PLAIN_MODEL_WORDS)
+    return frozenset(b for b in brands if b), frozenset(models - generic)
+
+
+def names_a_car(query: str) -> bool:
+    """Does the phrase name a brand or a model, like "hilux" or "toyota"?"""
+    brands, models = _car_names()
+    low = query.lower()
+    if any(re.search(r"\b" + re.escape(b) + r"\b", low) for b in brands):
+        return True
+    return bool(_tokens(query) & models)
+
+
 def junk_reason(query: str) -> str | None:
     """Why a harvested phrase should not become a video, or None.
 
@@ -968,7 +997,7 @@ def facts_for(query: str, limit: int = 12) -> str:
             # else follows.
             mfr = 0 if tier_of(row.get("source_url", "")) == "manufacturer" else 1
             met = sum(1 for g in groups if g & category)
-            hits.append((score, mfr, price, describe(row), met))
+            hits.append((score, mfr, price, describe(row), met, bool(matched)))
 
     # A price-ranked question with nothing else in it scored zero against
     # every row, because "car", "cars", "best" and "which" are all stopwords
@@ -996,7 +1025,7 @@ def facts_for(query: str, limit: int = 12) -> str:
             if not usable(row) or not price:
                 continue
             mfr = 0 if tier_of(row.get("source_url", "")) == "manufacturer" else 1
-            hits.append((1, mfr, price, describe(row), 0))
+            hits.append((1, mfr, price, describe(row), 0, False))
 
     # Best match first either way; price is the TIE-BREAK when the query asks
     # for cheap, not the primary key. Sorting on price first looked right and
@@ -1016,7 +1045,13 @@ def facts_for(query: str, limit: int = 12) -> str:
     # script.py is the check; this is what lets the check pass.
     if not named and groups:
         wants_cheap = True
-    hits.sort(key=lambda t: (-t[4], t[2], t[1]) if wants_cheap
+    # A brand or model the viewer typed leads even a price-ranked question.
+    # "best first car in uae bmw" is a cheap phrase ("first car" -> hatchback,
+    # sedan, compact) plus a brand, and the brand never counted towards `met`
+    # because it is not a category — so 12 cheaper hatchbacks filled the list
+    # and not one BMW reached the writer (3 Nov). The title then promised BMW
+    # and the script was about a Mitsubishi.
+    hits.sort(key=lambda t: (-t[5], -t[4], t[2], t[1]) if wants_cheap
               else (-t[0], t[1], t[2]))
     out = [t[3] for t in hits[:limit]]
 

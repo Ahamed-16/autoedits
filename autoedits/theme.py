@@ -70,4 +70,9 @@ WORDMARK = "THE AUTO EDITS"
 #
 # Change this to whatever the channel actually promises. A reason beats a plea:
 # "Subscribe" alone is noise, "UAE car rules, explained" is a reason to stay.
-END_CTA = "Subscribe \u2014 UAE car answers, weekly"
+# 30 Oct 2026: "weekly" was not true (the channel posts every day), and 8
+# subscribers came from 5,043 views in October. Said aloud too now: see
+# script.spoken().
+END_CTA = "Follow for a new UAE car or bike answer every day"
+# Under the closing question on screen. Short enough for one line.
+SCREEN_CTA = "Follow for a new one every day"

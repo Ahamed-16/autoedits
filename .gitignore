@@ -37,3 +37,6 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
+
+# third-party brochures, kept on this PC only
+data/*.pdf

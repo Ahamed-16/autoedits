@@ -570,10 +570,9 @@ class VerdictScene(Scene):
 class QuestionScene(Scene):
     """Closing question.
 
-    The subscribe line that used to sit under the question is gone: the writer
-    composes its own closing line now, and a hardcoded "Subscribe - UAE car
-    answers, weekly" underneath it read as boilerplate stapled to a better
-    sentence.
+    A follow line sits under the question again (30 Oct 2026), with a reason
+    in it ("a new one every day"), and is spoken by script.spoken(). It was
+    taken out once as boilerplate; this is what that cost:
 
     Worth knowing what that trades away. The line existed because the
     analytics were unambiguous - people watch to the end (95%, 126%, even 304%
@@ -583,19 +582,25 @@ class QuestionScene(Scene):
     the first place to look."""
     text: str
     duration: float = 3.0
+    cta: str | None = T.SCREEN_CTA
 
     def render(self, d, t):
         f, lines, lh = fit_rich(d, self.text, T.F_BLACK,
                                 T.SAFE_RIGHT - T.SAFE_LEFT, 620,
                                 start=96, min_size=52)
-        # No trailing CTA line, so the block no longer reserves room for one.
-        y = centred_top(90 + len(lines) * lh)
+        cta_h = 110 if self.cta else 0
+        y = centred_top(90 + len(lines) * lh + cta_h)
 
         a, dy = anim(t, 0, rise=30)
         d.text((T.SAFE_LEFT, y + dy), "YOUR TURN", font=font(T.F_SEMI, 44),
                fill=fade(T.ACCENT, a))
         draw_rich(d, lines, f, T.SAFE_LEFT, y + 90, lh, 1.0,
                   stagger_lines=T.STAGGER, t=t - 0.1)
+        if self.cta:
+            # Appears as the follow line is spoken, not before.
+            a2, dy2 = anim(t - 2.0, 0, rise=20)   # ~when the line is said
+            d.text((T.SAFE_LEFT, y + 90 + len(lines) * lh + 50 + dy2), self.cta,
+                   font=font(T.F_SEMI, 46), fill=fade(T.TEXT_DIM, a2))
 
 
 # ============================================================== compositor ==

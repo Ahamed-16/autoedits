@@ -9,6 +9,7 @@ judgement is not.
 from __future__ import annotations
 
 import json
+from datetime import date
 import re
 import traceback
 
@@ -53,7 +54,9 @@ def make_one(topic_row) -> int | None:
     # asserts something and shows nothing. Leave the topic unused so it can be
     # retried, rather than burning it on an empty script.
     if not script.has_evidence(spec):
-        print("    skipped: no stat or comparison scene — nothing to show")
+        print(f"    skipped: {len(script.substance(spec))} of the "
+              f"{script.MIN_SUBSTANCE} stat/compare/bullets scenes a 20-30 "
+              f"second video needs")
         return None
 
     out_dir = WORK / slug
@@ -62,7 +65,7 @@ def make_one(topic_row) -> int | None:
     # CPU-only box; if rendering then fails, `--rebuild <slug>` reuses both.
     (out_dir / "spec.json").write_text(json.dumps(spec, indent=2))
 
-    audio, durations = voice.narrate(script.narrations(spec), slug)
+    audio, durations = voice.narrate(script.spoken(spec), slug)
     (out_dir / "durations.json").write_text(json.dumps(durations))
     scenes = script.to_scenes(spec, durations)
 
@@ -95,6 +98,40 @@ def make_one(topic_row) -> int | None:
     return vid
 
 
+def prefer_named(candidates: list, n: int, mine: set[str] | None = None,
+                 today: date | None = None) -> list:
+    """Pick the car slots: topics that name a car first.
+
+    October's analytics: videos naming a specific car drew about 3x the views
+    of category and rules videos, and over half of all views came from search,
+    where people type a car's name. Rules and costs still get a slot every
+    other night, so the channel keeps answering them. A topic you added by
+    hand always goes first; you asked for it by name.
+    """
+    mine = mine or set()
+    today = today or date.today()
+    added = [r for r in candidates if r["query"] in mine]
+    rest = [r for r in candidates if r["query"] not in mine]
+    named = [r for r in rest if cars.names_a_car(r["query"])]
+    other = [r for r in rest if not cars.names_a_car(r["query"])]
+    picked = added[:n]
+    if len(picked) < n and other and today.toordinal() % 2 == 0:
+        picked.append(other.pop(0))           # the rules/costs night
+    for r in named + other:
+        if len(picked) >= n:
+            break
+        picked.append(r)
+    return picked
+
+
+# A video needs two stat/compare/bullets scenes (script.MIN_SUBSTANCE), and
+# one row cannot carry a comparison. "shark abu dhabi" matched only the BYD
+# Shark 6 row: it was written, rate-limited, rewritten and skipped on 3 Nov,
+# and because a skipped topic stays queued for a retry it would have taken a
+# slot every night. It now waits in the list below until a second row exists.
+MIN_ROWS = 2
+
+
 def run(n: int | None = None) -> list[int]:
     db.init()
     n = n or DRAFTS_PER_NIGHT
@@ -113,8 +150,11 @@ def run(n: int | None = None) -> list[int]:
     is_bike = cars.is_bike_query
     mine = db.hand_written()
 
+    def rows(q: str) -> int:
+        return len(facts_for(q).splitlines())
+
     def buildable(q: str) -> bool:
-        return bool(facts_for(q)) and (q in mine or not cars.junk_reason(q))
+        return rows(q) >= MIN_ROWS and (q in mine or not cars.junk_reason(q))
 
     if (warn := cars.expiry_warning()):
         print(f"WARNING: {warn}")
@@ -133,7 +173,7 @@ def run(n: int | None = None) -> list[int]:
     # Bikes first, so the reserved slot is filled from the bike queue; the
     # car topics then take what is left. If no bike topic has data the slot
     # goes back to the cars — a covered car video is not a hollow one.
-    bikes = [r for r in bike_cands if facts_for(r["query"])][:min(BIKE_SLOTS, n)]
+    bikes = [r for r in bike_cands if rows(r["query"]) >= MIN_ROWS][:min(BIKE_SLOTS, n)]
     if BIKE_SLOTS:
         if bikes:
             print(f"Bike slot: {bikes[0]['query']!r}")
@@ -153,10 +193,11 @@ def run(n: int | None = None) -> list[int]:
     # The rows-to-add list below is drawn from the plain queue, highest
     # demand first, as before: those are the subjects worth adding data for.
     # Junk is left out of it, or it would ask for rows about "login".
-    uncovered = [r["query"] for r in plain
-                 if not facts_for(r["query"])
+    uncovered = [r["query"] + (" (1 row)" if rows(r["query"]) == 1 else "")
+                 for r in plain
+                 if rows(r["query"]) < MIN_ROWS
                  and (r["query"] in mine or not cars.junk_reason(r["query"]))]
-    topics = bikes + covered[:n_cars]
+    topics = bikes + prefer_named(covered, n_cars, mine)
 
     if topics:
         print(f"{len(covered)} buildable car topic{'' if len(covered) == 1 else 's'} "
@@ -179,13 +220,13 @@ def run(n: int | None = None) -> list[int]:
     # list of rows to add. It is printed on the way out too, because a night
     # that built nothing is exactly when you need it.
     if uncovered:
-        print(f"\n  No data for {len(uncovered)}, highest-demand first:")
+        print(f"\n  Too little data for {len(uncovered)}, highest-demand first:")
         for q in uncovered[:8]:
             print(f"    · {q}")
         if len(uncovered) > 8:
             print(f"    … and {len(uncovered) - 8} more")
         print(f"  Why one of them matched nothing:\n"
-              f"    python -m autoedits.cars --why {uncovered[0]!r}")
+              f"    python -m autoedits.cars --why {uncovered[0].removesuffix(' (1 row)')!r}")
 
     # This `return` used to be the tail of the `else` above. Inserting the
     # uncovered listing between the `if` and its `else` silently re-bound
@@ -289,14 +330,16 @@ def from_spec(slug: str, engine: str | None = None) -> int | None:
         return None
 
     if not script.has_evidence(spec):
-        print("  refused: no stat or comparison scene — nothing to show")
+        print(f"  refused: {len(script.substance(spec))} of the "
+              f"{script.MIN_SUBSTANCE} stat/compare/bullets scenes a 20-30 "
+              f"second video needs")
         return None
 
     if not _passes_checks(spec, slug):
         return None
 
     print(f"  → {spec['title']}")
-    audio, durations = voice.narrate(script.narrations(spec), slug, engine)
+    audio, durations = voice.narrate(script.spoken(spec), slug, engine)
     (d / "durations.json").write_text(json.dumps(durations))
     scenes = script.to_scenes(spec, durations)
 
