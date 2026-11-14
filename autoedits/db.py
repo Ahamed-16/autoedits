@@ -10,7 +10,7 @@ import json
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .config import DB_PATH
 
@@ -93,7 +93,7 @@ def conn():
 # Columns added after the first release. CREATE TABLE IF NOT EXISTS never
 # alters an existing table, so they are added here when missing.
 INSTAGRAM_COLUMNS = (("instagram_id", "TEXT"),
-                     ("ig_status", "TEXT"),     # posted|failed|skipped|NULL
+                     ("ig_status", "TEXT"),     # posted|posting|failed|skipped|NULL
                      ("ig_note", "TEXT"))
 
 
@@ -484,12 +484,42 @@ def drafts() -> list[sqlite3.Row]:
         ).fetchall()
 
 
+# A post claims its row before it starts ("posting since <time>"), so two runs
+# at once (the nightly upload and a manual --pending) cannot both send it. A
+# claim older than this is a run that died part-way; the row becomes eligible
+# again, and instagram.find_existing() checks the account before re-posting.
+CLAIM_STALE = timedelta(minutes=30)
+_CLAIM = "posting since "
+
+
+def _claim_cutoff() -> str:
+    return _CLAIM + (datetime.now(timezone.utc) - CLAIM_STALE).isoformat(timespec="seconds")
+
+
 def ig_pending() -> list[sqlite3.Row]:
-    """Published to YouTube, not yet tried on Instagram."""
+    """Published to YouTube, not yet on Instagram, and nobody posting it now."""
     with conn() as c:
         return c.execute(
-            "SELECT * FROM videos WHERE status='published' AND ig_status IS NULL "
-            "ORDER BY published_at").fetchall()
+            "SELECT * FROM videos WHERE status='published' AND instagram_id IS NULL "
+            "AND (ig_status IS NULL OR (ig_status='posting' AND ig_note < ?)) "
+            "ORDER BY published_at", (_claim_cutoff(),)).fetchall()
+
+
+def claim_instagram(video_id: int, also: tuple[str, ...] = ()) -> bool:
+    """Mark a video as being posted. False if it is posted or another run has it.
+
+    One UPDATE, so the check and the claim cannot be split by another process.
+    `also` lets a manual --post take a failed or skipped video.
+    """
+    stamp = _CLAIM + datetime.now(timezone.utc).isoformat(timespec="seconds")
+    extra = "".join(" OR ig_status=?" for _ in also)
+    with conn() as c:
+        cur = c.execute(
+            "UPDATE videos SET ig_status='posting', ig_note=? WHERE id=? "
+            "AND instagram_id IS NULL AND (ig_status IS NULL" + extra +
+            " OR (ig_status='posting' AND ig_note < ?))",
+            (stamp, video_id, *also, _claim_cutoff()))
+        return cur.rowcount == 1
 
 
 def mark_instagram(video_id: int, status: str, media_id: str | None = None,

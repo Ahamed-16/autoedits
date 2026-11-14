@@ -434,6 +434,32 @@ def test_names_a_car():
         assert not names_a_car(q), q
 
 
+
+def test_seeding_named_cars_leaves_config_and_evergreen_alone():
+    """--seed harvests only the seeds given, and spends no YouTube quota."""
+    import tempfile
+    from autoedits import topics as T
+    old, real = D.DB_PATH, (T.expand, T.seed_evergreen, T.competition)
+    asked, comp = [], []
+    with tempfile.TemporaryDirectory() as tmp:
+        D.DB_PATH = Path(tmp) / "t.db"
+        try:
+            T.expand = lambda seed: (asked.append(seed) or
+                                     {f"{seed} price": 9.0, f"{seed} review": 8.0})
+            T.seed_evergreen = lambda verbose=True: (_ for _ in ()).throw(
+                AssertionError("the evergreen list was reloaded"))
+            T.competition = lambda q: comp.append(q)
+            with redirect_stdout(io.StringIO()):
+                n = T.refresh(check_competition=False, seeds=["audi q5 uae"])
+            assert asked == ["audi q5 uae"], asked
+            assert n == 2 and not comp
+            with D.conn() as c:
+                got = {r["query"] for r in c.execute("SELECT query FROM topics")}
+            assert got == {"audi q5 uae price", "audi q5 uae review"}, got
+        finally:
+            D.DB_PATH = old
+            T.expand, T.seed_evergreen, T.competition = real
+
 if __name__ == "__main__":
     bad = 0
     for name, fn in sorted(globals().items()):

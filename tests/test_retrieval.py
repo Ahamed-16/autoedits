@@ -140,9 +140,42 @@ def test_a_model_the_data_lacks_finds_nothing():
     """Draft #134, "BYD Seagull price in UAE", was published without ever
     stating a Seagull price: "seagull" matched no row, "byd" matched fourteen,
     and the writer was handed other BYDs under a Seagull title."""
-    for q in ("byd seagull uae", "byd leopard 5 review uae",
-              "byd yangwang u8 in uae"):
+    for q in ("byd seagull uae", "byd leopard 5 review uae"):
         assert not facts_for(q), f"{q!r} was handed rows for other models"
+    # "byd yangwang u8" used to be the third case. Yangwang U8 rows were added
+    # on 10 Nov 2026, so it now has data and must lead with the U8 itself.
+    lead = facts_for("byd yangwang u8 in uae").splitlines()[0]
+    assert lead.startswith("Yangwang U8"), lead[:60]
+
+
+def test_a_withheld_model_is_not_answered_with_its_siblings():
+    """10 Nov 2026: the Hyundai Venue row is CONFLICT, so it is never handed
+    to the writer, but "venue" still counted as a known model. The query was
+    answered with a Grand i10, a Kona and a Creta under a Venue title."""
+    from autoedits.cars import load, usable
+    venue = [r for r in load() if r["brand"] == "Hyundai" and r["model"] == "Venue"]
+    assert venue and not any(usable(r) for r in venue), "the fixture row changed"
+    assert not facts_for("hyundai venue price in uae")
+    # "c-hr" is split into "c" and "hr", and "c" is a token of other models,
+    # so the one-word slot check could not see it.
+    assert not facts_for("toyota c-hr price uae")
+    assert facts_for("hyundai tucson price in uae"), "a usable model lost its rows"
+
+
+def test_the_exact_model_name_leads():
+    """10 Nov 2026: "70", "5" and "x" are too short to rank on alone, so the
+    named model tied with its siblings and lost the tie-break."""
+    for q, lead in (("land cruiser 70 price in uae", "Toyota Land Cruiser 70 "),
+                    ("toyota land cruiser 70 price", "Toyota Land Cruiser 70 "),
+                    ("mg 5 price uae", "MG MG 5 "),
+                    ("zeekr x price uae", "Zeekr X "),
+                    ("land cruiser hybrid vs petrol uae", "Toyota Land Cruiser Hybrid "),
+                    ("land cruiser price in uae", "Toyota Land Cruiser 20"),
+                    ("toyota rav4 2026 hybrid uae", "Toyota RAV4 Hybrid "),
+                    ("nissan patrol uae review", "Nissan Patrol 20"),
+                    ("jetour t2 hybrid uae", "Jetour T2 iDM ")):
+        first = facts_for(q).splitlines()[0]
+        assert first.startswith(lead), f"{q!r} led with {first[:60]}"
 
 
 def test_a_brand_with_a_generic_word_is_still_covered():

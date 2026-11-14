@@ -196,18 +196,112 @@ def test_the_back_catalogue_is_not_posted():
 
 def test_an_instagram_failure_leaves_youtube_alone():
     D, old, tmp = _db()
-    real = I.post_video
+    real, real_find = I.post_video, I.find_existing
     try:
         D.mark_published(2, "yt2")
         def boom(row):
             raise I.InstagramError("tunnel down")
         I.post_video = boom
+        I.find_existing = lambda row: None
         with redirect_stdout(io.StringIO()):
             assert I.post_pending() == []
         row = D.get_video(2)
         assert row["status"] == "published" and row["youtube_id"] == "yt2"
         assert row["ig_status"] == "failed" and "tunnel" in row["ig_note"]
         assert D.ig_pending() == [], "a failed post would retry every run"
+    finally:
+        I.post_video, I.find_existing = real, real_find
+        D.DB_PATH = old; tmp.cleanup()
+
+
+class _AccountNet(_Net):
+    """The account already holds a Reel captioned with the given titles."""
+
+    def __init__(self, titles=()):
+        super().__init__()
+        self.titles = list(titles)
+
+    def __call__(self, method, path, token, **params):
+        if method == "GET" and path.endswith("/media"):
+            self.calls.append((method, path, params))
+            return {"data": [{"id": f"old{i}", "caption": f"{t}\n\nbody #tag",
+                              "timestamp": "2026-11-01T09:34:57+0000"}
+                             for i, t in enumerate(self.titles)]}
+        return super().__call__(method, path, token, **params)
+
+
+def _posted(net):
+    return [c for c in net.calls if c[0] == "POST" and
+            (c[1].endswith("/media") or c[1].endswith("media_publish"))]
+
+
+def test_a_reel_already_on_the_account_is_recorded_not_posted_again():
+    """11 Nov 2026: a publish that succeeds on Meta's side but whose answer is
+    lost leaves the video failed or pending, and the retry posted it twice."""
+    D, old, tmp = _db()
+    real = I.post_video
+    try:
+        D.mark_published(2, "yt2")
+        I.post_video = lambda row: (_ for _ in ()).throw(AssertionError("posted again"))
+        net = _AccountNet(["queued video"])
+        done, text, _ = _run(net, I.post_pending)
+        row = D.get_video(2)
+        assert row["ig_status"] == "posted" and row["instagram_id"] == "old0", dict(row)
+        assert "not posted again" in row["ig_note"]
+        assert done == [] and not _posted(net)
+        # A failed one retried by hand is checked the same way.
+        D.mark_instagram(2, "failed", None, "timed out")
+        media, _, _ = _run(_AccountNet(["queued video"]), lambda: I.post(2))
+        assert media == "old0"
+    finally:
+        I.post_video = real; D.DB_PATH = old; tmp.cleanup()
+
+
+def test_two_runs_cannot_post_the_same_video():
+    D, old, tmp = _db()
+    try:
+        D.mark_published(2, "yt2")
+        assert D.claim_instagram(2) is True
+        assert D.claim_instagram(2) is False, "a second run took the same video"
+        assert D.ig_pending() == [], "a video being posted was offered again"
+        try:
+            I.post(2)
+            raise AssertionError("a manual --post ran over a run in progress")
+        except I.InstagramError as exc:
+            assert "being posted" in str(exc)
+    finally:
+        D.DB_PATH = old; tmp.cleanup()
+
+
+def test_a_run_that_died_midway_is_picked_up_and_checked_first():
+    D, old, tmp = _db()
+    real = I.post_video
+    try:
+        D.mark_published(2, "yt2")
+        with D.conn() as c:
+            c.execute("UPDATE videos SET ig_status='posting', "
+                      "ig_note='posting since 2026-01-01T00:00:00+00:00' WHERE id=2")
+        assert [r["id"] for r in D.ig_pending()] == [2], "a dead claim blocked it forever"
+        I.post_video = lambda row: (_ for _ in ()).throw(AssertionError("posted again"))
+        net = _AccountNet(["queued video"])
+        _run(net, I.post_pending)
+        assert D.get_video(2)["instagram_id"] == "old0" and not _posted(net)
+    finally:
+        I.post_video = real; D.DB_PATH = old; tmp.cleanup()
+
+
+def test_a_new_video_is_still_posted_once():
+    D, old, tmp = _db()
+    try:
+        D.mark_published(2, "yt2")
+        sent = []
+        real = I.post_video
+        I.post_video = lambda row: sent.append(row["id"]) or "media99"
+        done, _, _ = _run(_AccountNet(["some other video"]), I.post_pending)
+        assert done == [(2, "media99")] and sent == [2]
+        assert D.get_video(2)["ig_note"] is None
+        done, _, _ = _run(_AccountNet(["some other video"]), I.post_pending)
+        assert done == [] and sent == [2], "posted on the next run too"
     finally:
         I.post_video = real; D.DB_PATH = old; tmp.cleanup()
 

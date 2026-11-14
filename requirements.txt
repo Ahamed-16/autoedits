@@ -10,6 +10,11 @@ python-dotenv>=1.0
 # "'NoneType' object is not callable". See TROUBLESHOOTING.md.
 setuptools<82
 
+# --- price checker (python -m autoedits.pricecheck) ---
+# Reads the brands' own UAE sites; free and open source, no API key.
+# After installing, fetch its browser once: python -m autoedits.pricecheck --setup
+playwright>=1.44
+
 # --- review interface ---
 streamlit>=1.35
 

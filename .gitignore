@@ -40,3 +40,11 @@ __pycache__/
 
 # third-party brochures, kept on this PC only
 data/*.pdf
+
+# --------------------------------------------- organised folders (14 Nov) --
+footage/
+shorts/
+reference/
+archive/
+organize_undo.sh
+.gitignore.before_organize

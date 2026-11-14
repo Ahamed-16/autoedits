@@ -301,14 +301,20 @@ def why_rejected(phrase: str) -> str | None:
 
 
 def refresh(limit_per_seed: int = 40, check_competition: bool = True,
-            verbose: bool = True) -> int:
-    """Rebuild the topic queue from the seeds in config.yaml."""
+            verbose: bool = True, seeds: list[str] | None = None) -> int:
+    """Rebuild the topic queue from the seeds in config.yaml.
+
+    With `seeds`, harvest only those (python -m autoedits.topics --seed ...),
+    leaving config.yaml and the evergreen list alone. That is how new cars
+    reach the queue when rows are added for them: on 10 Nov 2026, 216 models
+    went into cars.csv while the queue held almost no phrase naming them.
+    """
     db.init()
     STATS.clear()
     rejects = Counter()
-    kept_total = seed_evergreen(verbose=verbose)
+    kept_total = 0 if seeds else seed_evergreen(verbose=verbose)
 
-    seeds = CFG["topics"]["seeds"]
+    seeds = seeds or CFG["topics"]["seeds"]
     for n, seed in enumerate(seeds, 1):
         if verbose:
             print(f"[{n}/{len(seeds)}] {seed!r} …", end="", flush=True)
@@ -362,6 +368,9 @@ USAGE = """Topic queue.
     python -m autoedits.topics --add "phrase" ...  queue your own, top priority
     python -m autoedits.topics --check "phrase"    can this be built? (queues nothing)
     python -m autoedits.topics --probe             test the suggest endpoint
+    python -m autoedits.topics --seed "audi q5 uae" ...
+                                                   harvest just these seeds (no
+                                                   YouTube API quota is used)
 """
 
 
@@ -400,6 +409,16 @@ if __name__ == "__main__":
             print(f"\n{ph!r}")
             bad += not check(ph, queued=False)
         raise SystemExit(1 if bad else 0)
+
+    if "--seed" in sys.argv:
+        if not (ps := _phrases("--seed")):
+            print('Give it a seed: --seed "audi q5 uae"')
+            raise SystemExit(2)
+        # The competition lookup costs 100 units of the 10,000-a-day YouTube
+        # quota per phrase; forty phrases a seed would spend it in minutes.
+        total = refresh(check_competition=False, seeds=ps)
+        print(f"\n{total} phrase(s) queued from {len(ps)} seed(s).")
+        raise SystemExit(0)
 
     if "--evergreen" in sys.argv:
         # No network, no autocomplete — just reload the curated list. Useful

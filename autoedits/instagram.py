@@ -6,6 +6,7 @@ Instagram Reels upload, through the Instagram API with Instagram Login.
     python -m autoedits.instagram --post 140     # post one video, by draft number
     python -m autoedits.instagram --pending      # post every new YouTube upload
     python -m autoedits.instagram --stats        # views, likes, comments... into the DB
+    python -m autoedits.instagram --duplicates   # list Reels that are on the account twice
 
 Like publish.py, nothing here runs on its own: only videos you approved in
 the review app are ever posted.
@@ -382,6 +383,55 @@ def post_video(row) -> str:
         return publish_reel(url, caption(row))
 
 
+def _first_line(text: str | None) -> str:
+    return (text or "").strip().split("\n", 1)[0].strip()
+
+
+def _account_media(tok: str, limit: int = 100) -> list[dict]:
+    """The account's Reels, newest first, as far back as `limit`."""
+    ig_id = account(tok)["user_id"]
+    out, after = [], None
+    while len(out) < limit:
+        params = {"fields": "id,caption,timestamp,permalink", "limit": 50}
+        if after:
+            params["after"] = after
+        body = _call("GET", f"{ig_id}/media", tok, **params)
+        out += body.get("data", [])
+        after = (body.get("paging") or {}).get("cursors", {}).get("after")
+        if not after or not (body.get("paging") or {}).get("next"):
+            break
+    return out[:limit]
+
+
+def find_existing(row) -> str | None:
+    """The media id of a Reel already on the account for this video, or None.
+
+    The caption starts with the title (see caption()), so the title on its
+    own first line identifies the post. This is what makes a retry safe: when
+    media_publish succeeds on Meta's side but the answer never arrives (a
+    timeout, a dropped tunnel, the PC sleeping), the video is marked failed or
+    left pending, and the next attempt would otherwise post it a second time.
+    """
+    want = _first_line(row["title"])
+    if not want:
+        return None
+    for m in _account_media(token()):
+        if _first_line(m.get("caption")) == want:
+            return m["id"]
+    return None
+
+
+def _send(row) -> tuple[str, bool]:
+    """Post one claimed video. (media id, True if it was already there)."""
+    found = find_existing(row)
+    if found:
+        return found, True
+    return post_video(row), False
+
+
+ALREADY = "already on Instagram; found by its title and recorded, not posted again"
+
+
 def post(video_id: int) -> str:
     """Post one video by draft number, whatever its Instagram status."""
     db.init()
@@ -391,15 +441,18 @@ def post(video_id: int) -> str:
     if row["instagram_id"]:
         raise InstagramError(f"draft #{video_id} is already on Instagram "
                              f"(media {row['instagram_id']})")
+    if not db.claim_instagram(video_id, also=("failed", "skipped")):
+        raise InstagramError(f"draft #{video_id} is being posted by another run "
+                             f"right now; check again in half an hour")
     try:
-        media = post_video(row)
+        media, found = _send(row)
     except Exception as exc:                          # noqa: BLE001
         # An access problem leaves the video pending, so --pending or the
         # next upload picks it up once access is back.
         status = None if is_access_problem(exc) else "failed"
         db.mark_instagram(video_id, status, None, str(exc)[:500])
         raise
-    db.mark_instagram(video_id, "posted", media)
+    db.mark_instagram(video_id, "posted", media, ALREADY if found else None)
     return media
 
 
@@ -413,10 +466,16 @@ def post_pending(limit: int = 5) -> list[tuple[int, str]]:
     db.init()
     done = []
     for row in db.ig_pending()[:limit]:
+        if not db.claim_instagram(row["id"]):
+            continue                    # another run took it a moment ago
         try:
-            media = post_video(row)
-            db.mark_instagram(row["id"], "posted", media)
-            done.append((row["id"], media))
+            media, found = _send(row)
+            db.mark_instagram(row["id"], "posted", media, ALREADY if found else None)
+            if found:
+                print(f"  draft #{row['id']} was already on Instagram; recorded, "
+                      f"not posted again")
+            else:
+                done.append((row["id"], media))
         except Exception as exc:                      # noqa: BLE001
             if is_access_problem(exc):
                 # Not this video's fault, and the next one would hit the
@@ -535,6 +594,30 @@ def _fmt(v, watch=False):
     return f"{v / 1000:.1f}s" if watch else f"{v:,}"
 
 
+def duplicates_report() -> int:
+    """List Reels that appear on the account more than once, by title.
+
+    Instagram's API cannot delete a post, so this only says which ones to
+    remove in the app: keep the one the database records, delete the rest.
+    """
+    tok = token()
+    media = _account_media(tok, limit=1000)
+    recorded = {r["instagram_id"] for r in db.ig_posted()}
+    groups: dict[str, list[dict]] = {}
+    for m in media:
+        groups.setdefault(_first_line(m.get("caption")), []).append(m)
+    dup = {t: ms for t, ms in groups.items() if t and len(ms) > 1}
+    print(f"\n  {len(media)} Reels on the account; "
+          f"{len(dup)} title(s) appear more than once.\n")
+    for title, ms in dup.items():
+        print(f"  {title[:70]}")
+        for m in sorted(ms, key=lambda m: m.get("timestamp", "")):
+            keep = "keep (in the database)" if m["id"] in recorded else "delete in the app"
+            print(f"    {m.get('timestamp', '')[:16]}  {m.get('permalink', m['id'])}  -> {keep}")
+        print()
+    return 1 if dup else 0
+
+
 def stats_report() -> int:
     try:
         res = sync_metrics()
@@ -600,6 +683,8 @@ if __name__ == "__main__":
         raise SystemExit(0)
     if "--stats" in args or "--metrics" in args:
         raise SystemExit(stats_report())
+    if "--duplicates" in args:
+        raise SystemExit(duplicates_report())
     if "--pending" in args:
         done = post_pending()
         for vid, media in done:

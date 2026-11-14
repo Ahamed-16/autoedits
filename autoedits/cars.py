@@ -762,6 +762,31 @@ AFTER_BRAND_OK = _fold({
 })
 
 
+def withheld_model(query: str, rows: list[dict]) -> str | None:
+    """The model a query names when every row for it is withheld, or None.
+
+    `missing_model` reads one word after the brand, so it cannot see "toyota
+    c-hr" (the slot holds "c", a token of other models). Here the query's
+    runs of one to three words are squashed and compared with each of the
+    named brand's model names; the longest match decides. When that model has
+    no usable row, the honest answer is nothing, not its siblings.
+    """
+    words = re.findall(r"[a-z0-9]+", query.lower())
+    runs = {"".join(words[i:i + n]) for n in (1, 2, 3)
+            for i in range(len(words) - n + 1)}
+    best: dict[str, bool] = {}
+    for r in rows:
+        if not set(re.findall(r"[a-z0-9]+", r.get("brand", "").lower())) & set(words):
+            continue
+        sq = _squash(r.get("model", ""))
+        if sq and sq in runs:
+            best[sq] = best.get(sq, False) or usable(r)
+    if not best:
+        return None
+    longest = max(best, key=len)
+    return None if best[longest] else longest
+
+
 def missing_model(query: str, rows: list[dict]) -> str | None:
     """The model a query names that no row in its pool has, or None.
 
@@ -911,7 +936,12 @@ def facts_for(query: str, limit: int = 12) -> str:
     fact_words = FACT_WORDS | BIKE_FACT_WORDS if bike else FACT_WORDS
     fact_phrases = FACT_PHRASES | BIKE_FACT_PHRASES if bike else FACT_PHRASES
     rows = load_bikes() if bike else load()
-    if missing_model(query, rows):
+    # Judged against the rows the writer may actually use. A withheld row
+    # (CONFLICT, or a monthly price out of its month) still names its model,
+    # so "hyundai venue price" passed this check and was answered with a Grand
+    # i10, a Kona and a Creta: the Seagull failure (#134) by another route.
+    if missing_model(query, [r for r in rows if usable(r)]) \
+            or withheld_model(query, rows):
         return ""
     if bike and not wants_offroad(query):
         rows = [r for r in rows if road_bike(r)]
@@ -964,6 +994,58 @@ def facts_for(query: str, limit: int = 12) -> str:
     named = False                 # did the query pick out any brand or model?
     hits: list[tuple[int, int, int, str]] = []
 
+    # The exact model name, typed out, wins. Short tokens ("70", "5", "x")
+    # are dropped from `direct` because on their own they match everything,
+    # so "land cruiser 70 price" scored the 70, the FJ and the Prado alike on
+    # "land" and "cruiser", and the FJ led by tie-break (10 Nov 2026); "mg 5"
+    # led with the MG 3 and "zeekr x" with the 7X. Joining the query's words
+    # and comparing with the squashed model name sees the whole name. Only the
+    # longest match counts, so "land cruiser hybrid" still beats "land
+    # cruiser". A short name needs its brand in the query too, or "one" would
+    # pull the MG ONE into any phrase containing the word.
+    qwords = re.findall(r"[a-z0-9]+", lowered)
+    runs = set()
+    # Also without model years: "rav4 2026 hybrid" must still read as "rav4
+    # hybrid", or the year in the middle hands the lead to the petrol RAV4.
+    for ws in (qwords, [w for w in qwords if not re.fullmatch(r"(19|20)\d\d", w)]):
+        runs |= {"".join(ws[i:i + n]) for n in (1, 2, 3, 4)
+                 for i in range(len(ws) - n + 1)}
+
+    # A brand counts as named when the query spells all of it ("land rover")
+    # or a word of it that no model name uses ("mercedes", but not "land",
+    # which is half of "Land Cruiser").
+    model_words = {w for r in rows for w in _tokens(r.get("model", ""))}
+
+    def _brand_named(brand: str) -> bool:
+        return _squash(brand) in runs or any(
+            w in qwords and w not in model_words for w in _tokens(brand))
+
+    named_brands = {r.get("brand", "") for r in rows if _brand_named(r.get("brand", ""))}
+    asked_power = {w for w in ("hybrid", "phev", "electric", "ev", "diesel")
+                   if w in qwords}
+
+    def _exact(row: dict) -> int:
+        name = _squash(row.get("model", ""))
+        full = _squash(row.get("brand", "") + row.get("model", ""))
+        branded = row.get("brand", "") in named_brands
+        # "sharmax scrambler" must not hand the lead to a Ducati Scrambler:
+        # once the query names a brand, only that brand's names count.
+        if named_brands and not branded:
+            return 0
+        # "jetour t2 hybrid" asks for the T2 i-DM, not the petrol T2.
+        power = (row.get("powertrain") or "").lower()
+        if asked_power and not any(
+                p in power or (p == "hybrid" and "phev" in power)
+                or (p == "ev" and "electric" in power) for p in asked_power):
+            return 0
+        best = 0
+        for s in (name, full):
+            if len(s) >= 2 and s in runs and (branded or len(s) >= 5):
+                best = max(best, len(s))
+        return best
+
+    exact_len = max((_exact(r) for r in rows if usable(r)), default=0)
+
     for row in rows:
         if not usable(row):
             continue
@@ -991,6 +1073,8 @@ def facts_for(query: str, limit: int = 12) -> str:
         # query, behind six other Jetours ordered only by price.
         if (identity & brand_tok) and (identity & model_tok):
             score += 10
+        if exact_len and _exact(row) == exact_len:
+            score += 20
         if score:
             price = int(row.get("price_from_aed") or 0)
             # 0 sorts first: a manufacturer's own figure leads, everything

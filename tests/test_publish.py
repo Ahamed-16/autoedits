@@ -145,12 +145,13 @@ def test_an_instagram_access_block_leaves_the_post_pending():
     def go():
         D.mark_published(1, "yt1")
         D.mark_published(2, "yt2")
-        real = I.post_video
+        real, real_find = I.post_video, I.find_existing
         I.post_video = post_video
+        I.find_existing = lambda row: None     # the account check, stubbed too
         try:
             _run(lambda: I.post_pending())
         finally:
-            I.post_video = real
+            I.post_video, I.find_existing = real, real_find
         return [D.get_video(i)["ig_status"] for i in (1, 2)], \
             D.get_video(1)["ig_note"], [r["id"] for r in D.ig_pending()]
 
@@ -167,12 +168,13 @@ def test_an_instagram_processing_failure_is_marked_failed():
 
     def go():
         D.mark_published(1, "yt1")
-        real = I.post_video
+        real, real_find = I.post_video, I.find_existing
         I.post_video = post_video
+        I.find_existing = lambda row: None     # the account check, stubbed too
         try:
             _run(lambda: I.post_pending())
         finally:
-            I.post_video = real
+            I.post_video, I.find_existing = real, real_find
         return D.get_video(1)["ig_status"]
 
     assert _with_db(go) == "failed"
