@@ -170,6 +170,56 @@ def seed_evergreen(verbose: bool = True) -> int:
 ADDED_TOP = 2000.0
 
 
+# "A vs B" topics, made from the price file rather than harvested. Comparison
+# titles drew a median of 196 views against 59 for "cheapest X" (14 Nov), so
+# they rank above the evergreen list and below anything you add by hand. They
+# keep every repeat guard: two Toyota comparisons still cannot go out on the
+# same night, and a pair already made is not made again.
+COMPARE_TOP = 1500.0
+COMPARE_WAITING = 10     # the nightly run tops the queue up to this many
+
+
+def queue_comparisons(n: int = 20, verbose: bool = True) -> list[str]:
+    """Queue up to n rival pairs that are not in the topic table yet."""
+    from . import cars
+    db.init()
+    with db.conn() as c:
+        have = {r["query"] for r in c.execute("SELECT query FROM topics")}
+        waiting = c.execute("SELECT COUNT(*) FROM topics WHERE source='compare' "
+                            "AND used_at IS NULL").fetchone()[0]
+    added = []
+    for a, b in cars.comparison_pairs(limit=200):
+        q = cars.comparison_query(a, b)
+        if q in have:
+            continue
+        rank = COMPARE_TOP - waiting - len(added)
+        with db.conn() as c:
+            c.execute("INSERT OR IGNORE INTO topics(query,source,demand,competition,"
+                      "score,created_at) VALUES (?,?,?,?,?,?)",
+                      (q, "compare", rank, 0.0, rank, db.now()))
+        added.append(q)
+        if verbose:
+            print(f"  queued  {q}")
+        if len(added) >= n:
+            break
+    return added
+
+
+def top_up_comparisons(target: int = COMPARE_WAITING) -> list[str]:
+    """Keep about `target` comparison topics waiting. Called by the nightly run."""
+    db.init()
+    with db.conn() as c:
+        waiting = c.execute("SELECT COUNT(*) FROM topics WHERE source='compare' "
+                            "AND used_at IS NULL").fetchone()[0]
+    if waiting >= target:
+        return []
+    added = queue_comparisons(target - waiting, verbose=False)
+    if added:
+        print(f"Queued {len(added)} new comparison topic(s) from the price file, "
+              f"e.g. {added[0]!r}.")
+    return added
+
+
 def coverage(query: str) -> tuple[int, list[str]]:
     """How many rows the writer would get for this phrase, and the first few."""
     from .cars import facts_for
@@ -368,6 +418,8 @@ USAGE = """Topic queue.
     python -m autoedits.topics --add "phrase" ...  queue your own, top priority
     python -m autoedits.topics --check "phrase"    can this be built? (queues nothing)
     python -m autoedits.topics --probe             test the suggest endpoint
+    python -m autoedits.topics --compare [N]       queue N "A vs B" topics from the
+                                                   price file (default 20)
     python -m autoedits.topics --seed "audi q5 uae" ...
                                                    harvest just these seeds (no
                                                    YouTube API quota is used)
@@ -392,6 +444,15 @@ if __name__ == "__main__":
 
     if "--probe" in sys.argv:
         raise SystemExit(probe())
+
+    if "--compare" in sys.argv:
+        ps = _phrases("--compare")
+        n = int(ps[0]) if ps and ps[0].isdigit() else 20
+        got = queue_comparisons(n)
+        print(f"\n{len(got)} comparison topic(s) queued."
+              + ("  Next: python -m autoedits.pipeline" if got else
+                 "  Every rival pair in the price file is already queued or made."))
+        raise SystemExit(0)
 
     if "--add" in sys.argv:
         if not (ps := _phrases("--add")):

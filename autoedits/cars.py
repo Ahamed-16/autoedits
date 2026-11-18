@@ -23,6 +23,7 @@ from __future__ import annotations
 import csv
 import math
 import re
+from collections import Counter
 import sys
 from functools import lru_cache
 from datetime import date, datetime, timedelta
@@ -913,7 +914,146 @@ def junk_reason(query: str) -> str | None:
     return None
 
 
+# "land cruiser vs nissan patrol", "zeekr 7x or byd sealion 7". Comparison
+# titles drew a median of 196 views against 59 for "cheapest X" (14 Nov), but
+# scored as one bag of words a two-car query is won by whichever family has
+# more rows: "toyota fj vs jetour t2" returned six Toyotas and no T2 at all.
+_VS = re.compile(r"\s+(?:vs\.?|versus|or)\s+", re.I)
+
+
+def compare_sides(query: str) -> tuple[str, str] | None:
+    """The two cars in "A vs B", or None when it is not a two-car question.
+
+    "or" only counts when BOTH sides name a car, so "hilux petrol or diesel"
+    stays one question about one car.
+    """
+    parts = _VS.split(query.strip(), maxsplit=1)
+    if len(parts) != 2 or not all(p.strip() for p in parts):
+        return None
+    a, b = (p.strip() for p in parts)
+    if not (names_a_car(a) and names_a_car(b)):
+        return None
+    return a, b
+
+
+# Pairs worth a "which one?" video: two brands, the same kind of car, close
+# enough in price that a buyer would actually cross-shop them. Grouped coarse
+# on purpose, because the file says "Large SUV" and "Full Size SUV" for the
+# same class of car.
+_PAIR_CLASS = {
+    "compact suv": "small suv", "mini suv": "small suv",
+    "midsize suv": "mid suv", "suv": "mid suv",
+    "large suv": "large suv", "full size suv": "large suv",
+    "sedan": "sedan", "large sedan": "sedan", "hatchback": "hatchback",
+    "pickup": "pickup", "mpv": "mpv", "minivan": "mpv",
+    "coupe": "sports", "convertible": "sports",
+}
+# Trim words: "Patrol Nismo" against "Land Cruiser" is a trim against a car.
+_TRIM_WORDS = {"rwd", "awd", "4wd", "standard", "performance", "nismo",
+               "pro-4x", "sport", "gr-sport", "premium", "plus", "executive",
+               "flagship", "deluxe", "luxury", "gr"}
+# The brands UAE buyers cross-shop most, and the ones this channel's named-car
+# videos did best with. A pair needs at least one; two rank first. Without it
+# the closest prices produced "hongqi hs7 vs baic bj60", which nobody types.
+POPULAR_BRANDS = {"toyota", "nissan", "mitsubishi", "hyundai", "kia", "honda",
+                  "byd", "jetour", "chery", "geely", "haval", "mg", "changan",
+                  "suzuki", "mazda", "ford", "chevrolet", "gac", "lexus",
+                  "tesla", "zeekr", "volkswagen", "jaecoo", "omoda", "renault"}
+# The best sellers, which lead the order. Land Cruiser vs Patrol before
+# Changan Uni-T vs Mazda CX-5.
+BIG_BRANDS = {"toyota", "nissan", "honda", "hyundai", "kia", "mitsubishi",
+              "byd", "jetour"}
+PAIR_GAP = 0.10          # base prices within 10% of each other
+
+
+def comparison_pairs(limit: int = 40, rows: list[dict] | None = None) -> list[tuple[dict, dict]]:
+    """Closest rival pairs in cars.csv, best first, each car in two at most.
+
+    Ranked by how close the base prices are, with a nudge for rows checked
+    against a second source: the comparison is the whole video, so both
+    figures have to hold.
+    """
+    rows = [r for r in (rows if rows is not None else load()) if usable(r)]
+    cands = []
+    for r in rows:
+        cls = _PAIR_CLASS.get((r.get("segment") or "").strip().lower())
+        try:
+            price = float(r.get("price_from_aed") or 0)
+        except ValueError:
+            price = 0
+        words = set(re.findall(r"[a-z0-9-]+", (r.get("model") or "").lower()))
+        if cls and price > 0 and not (words & _TRIM_WORDS):
+            cands.append((cls, price, r))
+    scored = []
+    for i, (ca, pa, a) in enumerate(cands):
+        for cb, pb, b in cands[i + 1:]:
+            if ca != cb or a["brand"].lower() == b["brand"].lower():
+                continue
+            # Electric against electric, fuel against fuel: an EV and a
+            # petrol car at one price is a different video (running costs).
+            if _is_ev(a) != _is_ev(b):
+                continue
+            popular = sum(x["brand"].lower() in POPULAR_BRANDS for x in (a, b))
+            if not popular:
+                continue
+            gap = abs(pa - pb) / min(pa, pb)
+            if gap > PAIR_GAP:
+                continue
+            checked = sum((x.get("confidence") or "").startswith("cross")
+                          for x in (a, b))
+            big = sum(x["brand"].lower() in BIG_BRANDS for x in (a, b))
+            rank = (-popular, -big, gap - 0.02 * checked)
+            scored.append((rank, (a, b) if pa <= pb else (b, a)))
+    scored.sort(key=lambda t: t[0])
+    used: Counter = Counter()
+    out = []
+    for _, (a, b) in scored:
+        ka, kb = (a["brand"], a["model"]), (b["brand"], b["model"])
+        if used[ka] >= 2 or used[kb] >= 2:
+            continue
+        used[ka] += 1
+        used[kb] += 1
+        out.append((a, b))
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _is_ev(row: dict) -> bool:
+    return "electric" in (row.get("powertrain") or "").lower()
+
+
+def comparison_query(a: dict, b: dict) -> str:
+    """The phrase people type: "toyota land cruiser vs nissan patrol price in uae"."""
+    def name(r: dict) -> str:
+        brand, model = r["brand"].lower(), r["model"].lower()
+        # "MG" + "MG 7" read as "mg mg 7".
+        return model if model.split()[0] == brand.split()[0] else f"{brand} {model}"
+    return f"{name(a)} vs {name(b)} price in uae"
+
+
 def facts_for(query: str, limit: int = 12) -> str:
+    """Rows for the writer. A two-car question gets both cars, alternating.
+
+    Either side missing from the data means no rows at all: a comparison
+    with one car in it is the Seagull failure (#134) again.
+    """
+    sides = compare_sides(query)
+    if not sides:
+        return _facts_for_one(query, limit)
+    got = [_facts_for_one(side, limit).splitlines() for side in sides]
+    if not all(got):
+        return ""
+    out, seen = [], set()
+    for pair in zip(*[g + [None] * (limit - len(g)) for g in got]):
+        for line in pair:
+            if line and line not in seen:
+                seen.add(line)
+                out.append(line)
+    return "\n".join(out[:limit])
+
+
+def _facts_for_one(query: str, limit: int = 12) -> str:
     """Rows relevant to a search query, as text for the writer's prompt.
 
     Scoring is per-field rather than a flat word count: naming one model is

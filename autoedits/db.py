@@ -96,6 +96,16 @@ INSTAGRAM_COLUMNS = (("instagram_id", "TEXT"),
                      ("ig_status", "TEXT"),     # posted|posting|failed|skipped|NULL
                      ("ig_note", "TEXT"))
 
+# A topic that fails to build stays queued for a retry, which is right once
+# and wasteful after that: in the two weeks to 13 Nov "best first car in uae
+# bmw" and "best family car in uae market" took 12 of 36 nightly slots and
+# built one draft each, and "cfmoto prices in uae" took 5 and built none.
+# Two failures inside REST_DAYS rest a topic for REST_DAYS.
+TOPIC_COLUMNS = (("fail_count", "INTEGER DEFAULT 0"),
+                 ("last_failed", "TEXT"))
+REST_AFTER = 2
+REST_DAYS = 7
+
 
 def init() -> None:
     with conn() as c:
@@ -104,6 +114,10 @@ def init() -> None:
         new = [(n, t) for n, t in INSTAGRAM_COLUMNS if n not in have]
         for name, kind in new:
             c.execute(f"ALTER TABLE videos ADD COLUMN {name} {kind}")
+        have_t = {r["name"] for r in c.execute("PRAGMA table_info(topics)")}
+        for name, kind in TOPIC_COLUMNS:
+            if name not in have_t:
+                c.execute(f"ALTER TABLE topics ADD COLUMN {name} {kind}")
         if new:
             # The back catalogue stays off Instagram. Sixty videos landing on
             # a brand-new account in one evening reads as spam, and some of
@@ -189,6 +203,19 @@ def _subject(text: str) -> set[str]:
     return subj | {"motorcycle"} if is_bike_query(text) else subj
 
 
+_PAIR_GENERIC = {"price", "prices", "review", "cost", "spec", "specs"}
+
+
+def _pair_sides(query: str) -> tuple[set[str], set[str]] | None:
+    """The subject words of each car in "A vs B", without "price" and the like."""
+    from .cars import compare_sides                # late: import cycle
+    sides = compare_sides(query)
+    if not sides:
+        return None
+    a, b = (_subject(x) - _PAIR_GENERIC for x in sides)
+    return (a, b) if a and b else None
+
+
 def _similarity(a: set[str], b: set[str], idf: dict[str, float]) -> float:
     """How much of the smaller subject the larger one already covers.
 
@@ -244,6 +271,29 @@ def _idf(docs: list[set[str]]) -> dict[str, float]:
     return {w: math.log(1 + n / (1 + c)) for w, c in df.items()}
 
 
+_RESTING = ("source IS NOT 'added' AND COALESCE(fail_count, 0) >= %d "
+            "AND last_failed > ?" % REST_AFTER)
+
+
+def _rest_cutoff() -> str:
+    return (datetime.now(timezone.utc) - timedelta(days=REST_DAYS)).isoformat(
+        timespec="seconds")
+
+
+def note_topic_failure(topic_id: int) -> int:
+    """Count a failed build. Returns the failures inside the current window."""
+    with conn() as c:
+        row = c.execute("SELECT fail_count, last_failed FROM topics WHERE id=?",
+                        (topic_id,)).fetchone()
+        if row is None:
+            return 0
+        recent = (row["last_failed"] or "") > _rest_cutoff()
+        n = (row["fail_count"] or 0) + 1 if recent else 1
+        c.execute("UPDATE topics SET fail_count=?, last_failed=? WHERE id=?",
+                  (n, now(), topic_id))
+        return n
+
+
 def next_topics(n: int, match=None) -> list[sqlite3.Row]:
     """Highest-scoring topics that are not a repeat of something already made.
 
@@ -269,7 +319,8 @@ def next_topics(n: int, match=None) -> list[sqlite3.Row]:
     with conn() as c:
         rows = c.execute(
             "SELECT * FROM topics WHERE used_at IS NULL "
-            "ORDER BY score DESC, demand DESC").fetchall()
+            "AND NOT (" + _RESTING + ") "
+            "ORDER BY score DESC, demand DESC", (_rest_cutoff(),)).fetchall()
         # Stop at 400: `match` may be expensive (the pipeline passes a data
         # check), and nothing past the window is looked at anyway.
         cands = []
@@ -317,6 +368,24 @@ def next_topics(n: int, match=None) -> list[sqlite3.Row]:
         # 0.53 against "licence cost" on the word "cost". The protection it
         # gave — catching an evergreen line that repeats a past video — now
         # happens where you can see it: `topics --evergreen` warns at load.
+        if r["source"] == "compare":
+            # A rivalry is its own subject. Scored as words, "nissan kicks vs
+            # suzuki grand vitara" was refused as a repeat of "Nissan Patrol
+            # vs Kicks", and every pair as a repeat of "2026 hybrid car prices
+            # UAE" on the word "price": all ten queued on 14 Nov were blocked.
+            # So: refused only if a past title already names BOTH cars, or if
+            # either car was in one of the last three videos or is already in
+            # tonight's batch.
+            sides = _pair_sides(r["query"])
+            if sides is None or any(sides[0] <= h and sides[1] <= h for h in hist_subj):
+                continue
+            if any(side <= h for side in sides for h in hist_subj[:3]):
+                continue
+            if any(side & q and side <= q for side in sides for q in picked_subj):
+                continue
+            picked.append(r)
+            picked_subj.append(subj)
+            continue
         if r["source"] != "added":
             if r["source"] != "evergreen" and any(
                     _similarity(subj, h, idf) >= SAME_TOPIC for h in hist_subj):
@@ -395,6 +464,14 @@ def why_blocked(query: str) -> str | None:
         return "not in the queue at all — add it first"
     if row["used_at"]:
         return f"already used, on {row['used_at'][:10]}"
+    with conn() as c:
+        rest = c.execute("SELECT last_failed FROM topics WHERE query=? AND "
+                         + _RESTING, (q, _rest_cutoff())).fetchone()
+    if rest:
+        back = (datetime.fromisoformat(rest["last_failed"])
+                + timedelta(days=REST_DAYS)).date().isoformat()
+        return (f"resting after {REST_AFTER} failed builds in {REST_DAYS} days; "
+                f"it comes back on {back}")
 
     subj = _subject(q)
     if not subj:
@@ -407,6 +484,20 @@ def why_blocked(query: str) -> str | None:
     # Mirrors the exemption in next_topics(): nothing blocks a topic you
     # asked for by name. near_misses() is what reports the overlap instead.
     if row["source"] == "added":
+        return None
+
+    # Mirrors next_topics(): a rivalry is judged as a pair of cars.
+    if row["source"] == "compare":
+        sides = _pair_sides(q)
+        if sides is None:
+            return "not a two-car comparison any more"
+        for title, hs in zip(history, hist_subj):
+            if sides[0] <= hs and sides[1] <= hs:
+                return f"this pair is already a video: {title!r}"
+        for title, hs in zip(history[:3], hist_subj[:3]):
+            if any(side <= hs for side in sides):
+                return (f"one of these cars was in a video three or fewer "
+                        f"drafts ago, {title!r}")
         return None
 
     # Mirrors next_topics(): an evergreen line skips the permanent guard and

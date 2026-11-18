@@ -263,7 +263,8 @@ def _run_with(topics, covered):
 def _run_built(topics, covered, n, mine=()):
     """As _run_with, also returning the queries make_one was handed, in order."""
     real_next, real_facts, real_make = D.next_topics, P.facts_for, P.make_one
-    real_mine = D.hand_written
+    real_mine, real_fail = D.hand_written, D.note_topic_failure
+    D.note_topic_failure = lambda topic_id: 0
     D.hand_written = lambda: set(mine)
     built = []
     D.next_topics = lambda k, match=None: [
@@ -278,7 +279,7 @@ def _run_built(topics, covered, n, mine=()):
         return buf.getvalue(), out, built
     finally:
         D.next_topics, P.facts_for, P.make_one = real_next, real_facts, real_make
-        D.hand_written = real_mine
+        D.hand_written, D.note_topic_failure = real_mine, real_fail
 
 
 # Real phrases: a made-up one like "car topic 3 in uae" is now, correctly,
@@ -334,7 +335,8 @@ def test_a_topic_with_one_row_is_not_built_but_is_listed():
     """3 Nov: 'shark abu dhabi' matched one row, could not make the two
     evidence scenes, was skipped and left queued to take a slot again."""
     real_next, real_facts, real_make = D.next_topics, P.facts_for, P.make_one
-    real_mine = D.hand_written
+    real_mine, real_fail = D.hand_written, D.note_topic_failure
+    D.note_topic_failure = lambda topic_id: 0
     D.hand_written = lambda: set()
     built = []
     topics = ["byd shark 6 price in uae", "toyota land cruiser price in uae"]
@@ -349,7 +351,7 @@ def test_a_topic_with_one_row_is_not_built_but_is_listed():
             P.run(3)
     finally:
         D.next_topics, P.facts_for, P.make_one = real_next, real_facts, real_make
-        D.hand_written = real_mine
+        D.hand_written, D.note_topic_failure = real_mine, real_fail
     text = buf.getvalue()
     assert built == ["toyota land cruiser price in uae"], built
     assert "byd shark 6 price in uae (1 row)" in text, text
@@ -459,6 +461,133 @@ def test_seeding_named_cars_leaves_config_and_evergreen_alone():
         finally:
             D.DB_PATH = old
             T.expand, T.seed_evergreen, T.competition = real
+
+def _compare(q, score=1500):
+    with D.conn() as c:
+        c.execute("INSERT INTO topics(query,source,demand,competition,score,created_at)"
+                  " VALUES (?,?,?,?,?,?)", (q, "compare", score, 0.0, score, D.now()))
+
+
+def test_a_rivalry_is_not_a_repeat_of_a_video_about_one_of_its_cars():
+    """14 Nov 2026: all ten comparison topics were refused, on "price" against
+    "2026 hybrid car prices UAE" and on "kicks" against "Nissan Patrol vs Kicks"."""
+    def run():
+        _made("Nissan Patrol vs Kicks")
+        _made("2026 hybrid car prices UAE")
+        for i in range(5):
+            _made(f"Car model {i} running cost in UAE")
+        _compare("nissan kicks vs suzuki grand vitara price in uae")
+        return [r["query"] for r in D.next_topics(5)], \
+            D.why_blocked("nissan kicks vs suzuki grand vitara price in uae")
+    picked, why = _queue_db(run)
+    assert "nissan kicks vs suzuki grand vitara price in uae" in picked, picked
+    assert why is None, why
+
+
+def test_a_rivalry_already_made_is_not_made_again():
+    def run():
+        _made("Toyota Land Cruiser vs Nissan Patrol 2026 price in UAE")
+        for i in range(5):
+            _made(f"Car model {i} running cost in UAE")
+        _compare("nissan patrol vs toyota land cruiser price in uae")
+        return [r["query"] for r in D.next_topics(5)], \
+            D.why_blocked("nissan patrol vs toyota land cruiser price in uae")
+    picked, why = _queue_db(run)
+    assert picked == [], picked
+    assert why and "already a video" in why, why
+
+
+def test_one_car_is_not_in_two_comparisons_on_one_night():
+    def run():
+        _compare("nissan kicks vs toyota urban cruiser price in uae", 1500)
+        _compare("nissan kicks vs suzuki grand vitara price in uae", 1499)
+        _compare("hyundai accent vs kia k3 price in uae", 1498)
+        return [r["query"] for r in D.next_topics(3)]
+    picked = _queue_db(run)
+    assert picked == ["nissan kicks vs toyota urban cruiser price in uae",
+                      "hyundai accent vs kia k3 price in uae"], picked
+
+
+def test_comparison_top_up_fills_the_gap_once_and_respects_your_topics():
+    from autoedits import topics as T, cars
+    first = cars.comparison_query(*cars.comparison_pairs(1)[0])
+    def run():
+        D.promote_topic(first, "added", 2000)        # you already asked for it
+        got = T.top_up_comparisons(target=5)
+        again = T.top_up_comparisons(target=5)
+        with D.conn() as c:
+            src = c.execute("SELECT source FROM topics WHERE query=?", (first,)).fetchone()[0]
+            n = c.execute("SELECT COUNT(*) FROM topics WHERE source='compare'").fetchone()[0]
+        return got, again, src, n
+    out = io.StringIO()
+    with redirect_stdout(out):
+        got, again, src, n = _queue_db(run)
+    assert len(got) == 5 and again == [] and n == 5, (got, again, n)
+    assert first not in got and src == "added", (first, src)
+
+
+def test_a_topic_that_fails_twice_in_a_week_rests():
+    """"best first car in uae bmw" took six slots in two weeks and built once."""
+    from datetime import datetime, timedelta, timezone
+    def run():
+        D.promote_topic("best first car in uae bmw", "autocomplete", 50)
+        D.promote_topic("kia sportage price in uae", "autocomplete", 40)
+        with D.conn() as c:
+            tid = c.execute("SELECT id FROM topics WHERE query=?",
+                            ("best first car in uae bmw",)).fetchone()[0]
+        first = D.note_topic_failure(tid)
+        after_one = [r["query"] for r in D.next_topics(5)]
+        second = D.note_topic_failure(tid)
+        after_two = [r["query"] for r in D.next_topics(5)]
+        why = D.why_blocked("best first car in uae bmw")
+        # A week later it is back, and a new failure starts a fresh count
+        # instead of resting it again straight away.
+        old = (datetime.now(timezone.utc) - timedelta(days=D.REST_DAYS + 1)).isoformat()
+        with D.conn() as c:
+            c.execute("UPDATE topics SET last_failed=? WHERE id=?", (old, tid))
+        back = [r["query"] for r in D.next_topics(5)]
+        fresh = D.note_topic_failure(tid)
+        return first, after_one, second, after_two, why, back, fresh
+    first, after_one, second, after_two, why, back, fresh = _queue_db(run)
+    assert first == 1 and "best first car in uae bmw" in after_one, after_one
+    assert second == 2 and "best first car in uae bmw" not in after_two, after_two
+    assert why and why.startswith("resting after 2 failed builds"), why
+    assert "best first car in uae bmw" in back and fresh == 1, (back, fresh)
+
+
+def test_a_topic_you_added_is_never_rested():
+    def run():
+        D.promote_topic("land cruiser fj vs jetour t2", "added", 2000)
+        with D.conn() as c:
+            tid = c.execute("SELECT id FROM topics").fetchone()[0]
+        for _ in range(3):
+            D.note_topic_failure(tid)
+        return [r["query"] for r in D.next_topics(5)]
+    assert _queue_db(run) == ["land cruiser fj vs jetour t2"]
+
+
+def test_the_nightly_run_records_a_failed_build():
+    noted = []
+    real = (D.next_topics, P.facts_for, P.make_one, D.note_topic_failure, D.hand_written)
+    try:
+        D.hand_written = lambda: set()
+        D.next_topics = lambda k, match=None: [
+            {"id": 7, "query": "kia sportage price in uae", "source": "autocomplete"}
+        ] if match is None or match("kia sportage price in uae") else []
+        P.facts_for = lambda q: "a row\nanother row"
+        def boom(row):
+            raise RuntimeError("narration still fails its checks")
+        P.make_one = boom
+        D.note_topic_failure = lambda tid: noted.append(tid) or 2
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            P.run(1)
+    finally:
+        (D.next_topics, P.facts_for, P.make_one, D.note_topic_failure,
+         D.hand_written) = real
+    assert noted == [7], noted
+    assert "resting it for 7 days" in buf.getvalue(), buf.getvalue()[-300:]
+
 
 if __name__ == "__main__":
     bad = 0

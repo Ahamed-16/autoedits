@@ -240,6 +240,7 @@ def run(n: int | None = None) -> list[int]:
 
     made = []
     for row in topics:
+        vid = None
         try:
             vid = make_one(row)
             if vid:
@@ -253,6 +254,17 @@ def run(n: int | None = None) -> list[int]:
                   f"{type(exc).__name__}: {str(exc)[:200]}")
             if CFG["pipeline"].get("debug"):
                 traceback.print_exc()
+        if not vid:
+            try:
+                n = db.note_topic_failure(row["id"])
+            except Exception as exc:                  # noqa: BLE001
+                print(f"    (could not record the failure: {exc})")
+                n = 0
+            source = row["source"] if "source" in row.keys() else None
+            if n >= db.REST_AFTER and source != "added":
+                print(f"    '{row['query']}' has failed {n} times in "
+                      f"{db.REST_DAYS} days; resting it for {db.REST_DAYS} days "
+                      f"so the slot goes to a fresh topic.")
     print(f"\n{len(made)} draft(s) ready. Review: streamlit run review_app.py")
     return made
 
@@ -411,6 +423,40 @@ def rebuild(slug: str) -> int | None:
     return vid
 
 
+# Instagram used to be posted only from the Upload button, straight after a
+# YouTube upload. Six videos published 2-9 Nov (#151-#158) never reached
+# Instagram and the database shows no attempt at all, so that one moment was
+# not enough. The nightly run now posts whatever is still waiting, a couple a
+# night so a backlog does not land on the feed at once. Oldest first.
+IG_NIGHTLY = int((CFG.get("instagram") or {}).get("nightly_posts", 2))
+
+
+def instagram_catch_up(limit: int | None = None) -> list[tuple[int, str]]:
+    """Post Reels that reached YouTube but not Instagram. Never raises."""
+    from . import instagram
+    limit = IG_NIGHTLY if limit is None else limit
+    if not instagram.ENABLED or limit <= 0:
+        return []
+    waiting = db.ig_pending()
+    if not waiting:
+        return []
+    print(f"\nInstagram: {len(waiting)} published video(s) not on Instagram "
+          f"yet; posting up to {limit} tonight, oldest first.")
+    try:
+        done = instagram.post_pending(limit=limit)
+    except Exception as exc:                          # noqa: BLE001
+        # The drafts above are built either way; a dead tunnel or token must
+        # not turn a good night into a crash.
+        print(f"  Instagram step failed: {type(exc).__name__}: {str(exc)[:200]}")
+        return []
+    for vid, media in done:
+        print(f"  draft #{vid} posted to Instagram (media {media})")
+    left = len(db.ig_pending())
+    if left:
+        print(f"  {left} still waiting; the next runs will post them.")
+    return done
+
+
 if __name__ == "__main__":
     import sys
 
@@ -435,4 +481,12 @@ if __name__ == "__main__":
             raise SystemExit(1)
         raise SystemExit(0 if rebuild(sys.argv[i + 1]) else 1)
 
+    # "A vs B" topics from the price file, so the car slots never run short
+    # of the format that does best. A failure here must not cost the night.
+    try:
+        from . import topics as _topics
+        _topics.top_up_comparisons()
+    except Exception as exc:                          # noqa: BLE001
+        print(f"  (comparison top-up skipped: {type(exc).__name__}: {str(exc)[:120]})")
     run()
+    instagram_catch_up()

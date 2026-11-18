@@ -42,17 +42,19 @@ VOICE
 
 STRUCTURE (this order, always)
 1. hook      - The single most important line. 3-8 words, MUST end with "?".
+               The car's name or the key number in the FIRST THREE words.
                Put the *asterisks* around ONE phrase only, never the whole
                line — asterisks colour the text, and colouring everything
                emphasises nothing.
-               MUST be a question and MUST end with "?". Write it the way the
-               viewer would say it out loud, not as the keyword string they
-               typed. Wrap the 1-3 word core in *asterisks* for emphasis.
+               Write it the way the viewer would say it out loud, not as the
+               keyword string they typed.
                  WRONG: "*Nissan Patrol vs Land Cruiser* uae"
-                 RIGHT: "*Patrol or Land Cruiser* — which one actually holds
-                         its value?"
-               A search phrase is not a hook. Nobody stops scrolling for a
-               label.
+                 WRONG: "*Land Cruiser 70* — is it really worth it?"
+                 RIGHT: "*Patrol or Land Cruiser*: which holds value?"
+               hook_narration builds the tension and STOPS: say the figure
+               or the gap, never which one wins. The answer belongs to the
+               later scenes. Never open with "You wonder", "Many wonder" or
+               "Ever wondered" — it is filler, and six of ten hooks used it.
                NEVER STATE A LAW YOU WERE NOT GIVEN
                    Fines, black points, impound periods, tint percentages, tread
                    depths, age limits: if the exact figure is not in the evidence
@@ -202,7 +204,7 @@ Return ONLY valid JSON matching the schema. No markdown fence, no commentary."""
 # example's 189900 and 242000. These values are also checked for on the way
 # out (see CANARIES), so if they ever appear in output the script is rejected.
 SCHEMA_HINT = """{
-  "title": "starts with what people search: the car and model year ('Toyota Hilux 2027 price in UAE') or the rule ('UAE seat belt fine'). Add the year or headline price when the facts give one. Under 70 chars, plain English, NO asterisks, capitalise UAE/AED",
+  "title": "starts with what people search: the car and model year ('Toyota Hilux 2027 price in UAE') or the rule ('UAE seat belt fine'). Two cars compared: name both with 'vs' ('Nissan Patrol vs Toyota Land Cruiser 2026 price in UAE'). Add the year or headline price when the facts give one. Under 70 chars, plain English, NO asterisks, capitalise UAE/AED",
   "kicker": "2-4 word category label, e.g. 'UAE buying guide'",
   "description": "The YouTube description. Answer the search question in the
                   FIRST sentence with the actual number — that line is what
@@ -930,6 +932,92 @@ def vague_question(spec: dict) -> list[str]:
     return bad
 
 
+# Six of the last ten hooks were spoken over with "You wonder if..." or "Many
+# wonder...", and none put a price on screen (14 Nov). It is the sound of a
+# hook with nothing in it; the viewer has gone before the second scene.
+_HOOK_FILLER = re.compile(r"\b(?:wonder(?:s|ed|ing)?|ever asked yourself)\b", re.I)
+
+
+def hook_filler(spec: dict) -> list[str]:
+    """The spoken hook must carry the figure or the gap, not "you wonder"."""
+    bad = []
+    for sc in spec.get("scenes") or []:
+        if sc.get("type") != "hook":
+            continue
+        n = (sc.get("narration") or "").strip()
+        if n and _HOOK_FILLER.search(" ".join(n.split()[:8])):
+            bad.append(f"{_norm(n)[:80]}   -> filler hook: say the figure or the "
+                       f"gap from this video instead, and do not say which one "
+                       f"wins yet, e.g. \"One of these costs <the gap> more.\"")
+    return bad
+
+
+# The on-screen hook is not narration, so the repair pass never sees it. When
+# it is long or names nothing ("*Cheapest EV* — is it actually the best
+# choice?"), it is rebuilt from the video's own comparison: "*City or HR-V*?
+# 13,000 apart." Both prices are already on screen two scenes later and have
+# passed every figure check, so nothing new is claimed.
+HOOK_MAX_WORDS = 8
+
+
+def _hook_words(text: str) -> list[str]:
+    """Words a viewer reads; a dash between them is not one."""
+    return [w for w in text.replace("*", " ").split() if re.search(r"\w", w)]
+
+
+def _hook_is_strong(text: str) -> bool:
+    words = _hook_words(text)
+    if not words or len(words) > HOOK_MAX_WORDS:
+        return False
+    head = " ".join(words[:3])
+    from . import cars                          # late: cars is the heavier import
+    return bool(re.search(r"\d", head)) or cars.names_a_car(head)
+
+
+def _short_names(a: str, b: str) -> tuple[str, str]:
+    wa, wb = a.split(), b.split()
+    if len(wa) > 1 and len(wb) > 1 and wa[0].lower() == wb[0].lower():
+        wa, wb = wa[1:], wb[1:]                 # "Honda City", "Honda HR-V"
+    return " ".join(wa[:3]), " ".join(wb[:3])
+
+
+def sharpen_hook(spec: dict) -> str | None:
+    """Rebuild a weak on-screen hook from the compare scene. Returns the new text."""
+    hook = next((s for s in spec.get("scenes") or [] if s.get("type") == "hook"), None)
+    if not hook or _hook_is_strong(hook.get("text") or ""):
+        return None
+    comp = next((s for s in spec.get("scenes") or [] if s.get("type") == "compare"
+                 and (s.get("prefix") or "").upper() == "AED"), None)
+    from . import cars
+    rows = [r for r in (comp or {}).get("rows") or []
+            if isinstance(r.get("value"), (int, float)) and r.get("name")
+            and cars.names_a_car(str(r["name"]))]     # cars, not fine bands
+    if len(rows) < 2:
+        return None
+    # The video's own car leads. Taking the two cheapest rows turned "BYD
+    # Shark price" into "*Sealion 5 or Atto 8*?", a hook about other cars.
+    about = f"{hook.get('text') or ''} {spec.get('title') or ''}".lower()
+    def named(r):
+        last = str(r["name"]).lower().split()[-1]
+        return re.search(r"\b" + re.escape(last) + r"\b", about) is not None
+    title = (spec.get("title") or "").lower()
+    subject = sorted((r for r in rows if named(r)),       # the title's car first
+                     key=lambda r: str(r["name"]).lower().split()[-1] not in title)
+    if subject:
+        a = subject[0]
+        others = subject[1:] or [r for r in rows if r is not a]
+        b = min(others, key=lambda r: abs(r["value"] - a["value"]))
+    else:
+        a, b = sorted(rows, key=lambda r: r["value"])[:2]
+    na, nb = _short_names(str(a["name"]), str(b["name"]))
+    gap = int(round(abs(b["value"] - a["value"])))
+    text = (f"*{na} or {nb}*? {gap:,} apart." if gap else f"*{na} or {nb}*: same price?")
+    if len(_hook_words(text)) > HOOK_MAX_WORDS:
+        return None
+    hook["text"] = text
+    return text
+
+
 def scenes_of(spec: dict) -> list[dict]:
     return spec.get("scenes") or []
 
@@ -946,7 +1034,8 @@ def _narration_faults(spec: dict, facts: str = "") -> list[str]:
             + invents_a_figure(spec, facts)
             + compare_says_nothing(spec) + bullets_say_nothing(spec, facts)
             + too_long_to_speak(spec) + false_superlative(spec)
-            + reads_the_template(spec) + vague_question(spec))
+            + reads_the_template(spec) + vague_question(spec)
+            + hook_filler(spec))
 
 
 # How much of a complaint string to match a narration against. The checks
@@ -1267,6 +1356,8 @@ def tidy(spec: dict) -> None:
             # "…uae" at the end of an echoed search phrase reads as a typo.
             s["text"] = re.sub(r"\buae\b", "UAE", s["text"])
 
+    sharpen_hook(spec)
+
 
 def _numbers(spec: dict):
     for s in spec.get("scenes", []):
@@ -1456,7 +1547,14 @@ SCENE_BUDGET = {
     "compare":  9.0,     # measured 4.33 - 10.17; two spoken prices need 9.2
     "bullets":  6.0,     # measured 4.69
     "verdict":  6.5,     # measured 3.43 - 5.65
-    "question": 3.5,     # measured 2.17 - 2.81
+    # 3.5 was fitted on the old vague endings ("Tell us which you'd pick",
+    # 2.17 - 2.81s). Since 30 Oct the ending must name both options, and 17
+    # such clips measured 2.07 - 5.27s once the ~3s follow line is taken off
+    # (median 3.6). At 3.5 the length check and the either/or rule
+    # contradicted each other: 8 of 17 refusals in two weeks were closing
+    # questions naming two models, like "150SC scooter or 450SR sport bike:
+    # which would you choose?".
+    "question": 4.5,     # measured 2.07 - 5.27 (either/or, follow line removed)
 }
 
 # Estimating a clip's length from its text is noisy — the measured clips run
@@ -1607,7 +1705,7 @@ def to_scenes(spec: dict, durations: list[float] | None = None) -> list[R.Scene]
             elif kind == "question":
                 if not s.get("text"):
                     continue
-                sc = R.QuestionScene(s["text"])
+                sc = R.QuestionScene(s["text"], cta=screen_ask(spec))
             else:
                 continue
         except (KeyError, TypeError, ValueError):
@@ -1705,7 +1803,7 @@ def describe(spec: dict) -> str:
     if srcs:
         out.append("Source:\n" + "\n".join(srcs))
 
-    out.append(R.T.END_CTA)
+    out.append(end_ask(spec))
     return "\n\n".join(out)[:4900]
 
 
@@ -2331,10 +2429,56 @@ FOLLOW_CAR = "Follow for a new UAE car answer every day."
 FOLLOW_BIKE = "Follow for a new UAE bike answer every day."
 
 
+# Rules and safety videos ask for a send instead (playbook, 14 Nov). Better
+# endings brought no comments in two weeks, and 0 shares or saves on any
+# Reel; a fine or a tyre rule is something people pass on to look out for
+# someone, which a price video is not. Car and bike price videos keep the
+# follow line. Keep these no longer than the follow lines: the closing
+# scene's room is sized from follow_seconds().
+SHARE_CAR = "Send this to someone who drives in the UAE."
+SHARE_BIKE = "Send this to a rider you know in the UAE."
+SCREEN_SHARE_CAR = "Send this to a driver you know"
+SCREEN_SHARE_BIKE = "Send this to a rider you know"
+
+_RULES_WORDS = re.compile(
+    r"\b(fines?|black points?|white points?|licen[cs]e|insurance|registration|"
+    r"mulkiya|renew\w*|salik|tint|seat ?belt|helmets?|tyres?|tires?|tread|laws?|"
+    r"rules?|impound\w*|speeding|red.light|penalt\w*|child seat|exhaust|"
+    r"accident|inspection|parking)\b", re.I)
+
+
+def _ask_text(spec: dict) -> str:
+    return " ".join(str(spec.get(k) or "") for k in ("title", "query"))
+
+
+def is_rules_video(spec: dict) -> bool:
+    """A rule, fine or safety video, not a car or bike price video."""
+    from .cars import names_a_car
+    text = _ask_text(spec)
+    return bool(_RULES_WORDS.search(text)) and not names_a_car(text)
+
+
 def follow_line(spec: dict) -> str:
     from .cars import is_bike_query
-    text = " ".join(str(spec.get(k) or "") for k in ("title", "query"))
-    return FOLLOW_BIKE if is_bike_query(text) else FOLLOW_CAR
+    bike = is_bike_query(_ask_text(spec))
+    if is_rules_video(spec):
+        return SHARE_BIKE if bike else SHARE_CAR
+    return FOLLOW_BIKE if bike else FOLLOW_CAR
+
+
+def screen_ask(spec: dict) -> str:
+    """The line under the closing question, matching what is spoken."""
+    from .cars import is_bike_query
+    if is_rules_video(spec):
+        return SCREEN_SHARE_BIKE if is_bike_query(_ask_text(spec)) else SCREEN_SHARE_CAR
+    return R.T.SCREEN_CTA
+
+
+def end_ask(spec: dict) -> str:
+    """The description's last line, matching what is spoken."""
+    if is_rules_video(spec):
+        return "Know someone who drives in the UAE? Send them this."
+    return R.T.END_CTA
 
 
 def spoken(spec: dict) -> list[str]:
@@ -2349,7 +2493,8 @@ def spoken(spec: dict) -> list[str]:
 
 
 def follow_seconds() -> float:
-    return speaking_seconds(FOLLOW_BIKE) - speaking_seconds("")
+    longest = max((FOLLOW_CAR, FOLLOW_BIKE, SHARE_CAR, SHARE_BIKE), key=speaking_seconds)
+    return speaking_seconds(longest) - speaking_seconds("")
 
 
 def compare(query: str, facts: str = "") -> dict:

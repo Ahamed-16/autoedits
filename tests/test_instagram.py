@@ -450,6 +450,71 @@ def test_the_stats_report_never_prints_the_token():
     assert "manage_insights" in text and "1,520" not in text, text
 
 
+def _three_waiting(D):
+    with D.conn() as c:
+        c.executescript("""INSERT INTO videos(id,status,title,created_at,published_at,tags,video_path)
+          VALUES (11,'published','older','2026-11-02','2026-11-02T10:00:00','[]','/x/a.mp4'),
+                 (12,'published','middle','2026-11-05','2026-11-05T10:00:00','[]','/x/b.mp4'),
+                 (13,'published','newest','2026-11-09','2026-11-09T10:00:00','[]','/x/c.mp4');""")
+
+
+def test_the_nightly_run_posts_what_the_upload_button_missed():
+    # #151-#158 reached YouTube 2-9 Nov and Instagram never saw them.
+    from autoedits import pipeline as P
+    D, old, tmp = _db()
+    real_send, real_on = I._send, I.ENABLED
+    sent = []
+    try:
+        _three_waiting(D)
+        I._send = lambda row: (sent.append(row["id"]) or (f"m{row['id']}", False))
+        I.ENABLED = True
+        out = io.StringIO()
+        with redirect_stdout(out):
+            done = P.instagram_catch_up(limit=2)
+        assert sent == [11, 12], sent                       # oldest first, two a night
+        assert [v for v, _ in done] == [11, 12], done
+        assert D.get_video(13)["ig_status"] is None          # left for tomorrow
+        assert "1 still waiting" in out.getvalue(), out.getvalue()
+        with redirect_stdout(io.StringIO()):
+            P.instagram_catch_up(limit=2)
+        assert sent == [11, 12, 13], sent
+    finally:
+        I._send, I.ENABLED = real_send, real_on
+        D.DB_PATH = old; tmp.cleanup()
+
+
+def test_the_nightly_catch_up_stays_off_when_instagram_is_off():
+    from autoedits import pipeline as P
+    D, old, tmp = _db()
+    real_send, real_on = I._send, I.ENABLED
+    try:
+        _three_waiting(D)
+        I._send = lambda row: (_ for _ in ()).throw(AssertionError("posted while off"))
+        I.ENABLED = False
+        assert P.instagram_catch_up(limit=2) == []
+    finally:
+        I._send, I.ENABLED = real_send, real_on
+        D.DB_PATH = old; tmp.cleanup()
+
+
+def test_a_broken_instagram_step_never_crashes_the_night():
+    from autoedits import pipeline as P
+    D, old, tmp = _db()
+    real_pp, real_on = I.post_pending, I.ENABLED
+    try:
+        _three_waiting(D)
+        def boom(limit=5):
+            raise OSError("cloudflared not found")
+        I.post_pending, I.ENABLED = boom, True
+        out = io.StringIO()
+        with redirect_stdout(out):
+            assert P.instagram_catch_up(limit=2) == []
+        assert "Instagram step failed" in out.getvalue()
+    finally:
+        I.post_pending, I.ENABLED = real_pp, real_on
+        D.DB_PATH = old; tmp.cleanup()
+
+
 if __name__ == "__main__":
     bad = 0
     for name, fn in sorted(globals().items()):

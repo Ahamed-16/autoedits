@@ -762,9 +762,13 @@ def test_the_follow_line_is_spoken_but_never_saved():
     assert said[1].endswith(S.FOLLOW_CAR) and said[1].startswith("Petrol or diesel")
     assert spec["scenes"][1]["narration"] == "Petrol or diesel: which would you buy?"
     assert S.spoken(spec) == said, "speaking twice added the line twice"
-    bike = {"title": "Motorcycle helmet fine in UAE",
-            "scenes": [{"type": "question", "narration": "Would you risk it?"}]}
+    bike = {"title": "Royal Enfield prices in UAE 2026",
+            "scenes": [{"type": "question", "narration": "Hunter or Classic?"}]}
     assert S.spoken(bike)[0].endswith(S.FOLLOW_BIKE)
+    # A rules video asks for a send instead (14 Nov, playbook experiment 4).
+    rule = {"title": "Motorcycle helmet fine in UAE",
+            "scenes": [{"type": "question", "narration": "Would you risk it?"}]}
+    assert S.spoken(rule)[0].endswith(S.SHARE_BIKE)
 
 
 def test_the_question_scene_holds_the_follow_line_without_cutting_it():
@@ -819,6 +823,100 @@ def test_a_statement_under_a_good_question_card_speaks_the_card():
     o3 = {"question_text": "Tell us your pick", "question_narration": "Pick one."}
     q3 = [sc for sc in S.from_flat(o3)["scenes"] if sc["type"] == "question"][0]
     assert q3["narration"] == "Pick one.", "a vague card replaced the line"
+
+
+def _hook_spec(hook, narration="The City costs 72,900 dirhams.", title="Honda 2026 prices in UAE",
+               rows=(("Honda City", 72900), ("Honda HR-V", 85900), ("Honda Civic", 99900)),
+               prefix="AED"):
+    return {"title": title, "scenes": [
+        {"type": "hook", "text": hook, "narration": narration},
+        {"type": "compare", "title": "Base price", "prefix": prefix, "suffix": "",
+         "rows": [{"name": n, "value": v} for n, v in rows],
+         "narration": "The City is 72,900 dirhams and the HR-V is 85,900."},
+        {"type": "verdict", "text": "v", "narration": "v"},
+        {"type": "question", "text": "q?", "narration": "City or HR-V: which would you buy?"}]}
+
+
+def _hook(spec):
+    return next(s["text"] for s in spec["scenes"] if s["type"] == "hook")
+
+
+def test_a_filler_hook_is_sent_back():
+    """14 Nov: six of the last ten hooks were spoken over with "You wonder if"."""
+    for line in ("You wonder if the 70 series justifies its cost in today's market.",
+                 "Many new drivers wonder if the 1 Series fits a tight budget.",
+                 "Most drivers wonder whether a thin tread or the fine hurts more."):
+        assert S.hook_filler(_hook_spec("*City or HR-V*?", narration=line)), line
+    assert not S.hook_filler(_hook_spec("*City or HR-V*?",
+                                        narration="One of these costs 13,000 more."))
+
+
+def test_a_weak_hook_is_rebuilt_from_the_videos_own_comparison():
+    spec = _hook_spec("*City or HR\u2011V* \u2014 which gives more bang for your dirhams?")
+    S.sharpen_hook(spec)
+    assert _hook(spec) == "*City or HR-V*? 13,000 apart.", _hook(spec)
+
+
+def test_the_rebuilt_hook_is_about_the_videos_own_car():
+    """Taking the two cheapest rows made a BYD Shark video open on two other BYDs."""
+    spec = _hook_spec("*BYD Shark* \u2014 is it really the cheapest pickup in the UAE?",
+                      title="BYD Shark 6 pickup price 2027 UAE",
+                      rows=(("BYD Sealion 5", 89900), ("BYD Atto 8", 166900),
+                            ("BYD Shark 6", 167900)))
+    S.sharpen_hook(spec)
+    assert _hook(spec) == "*Shark 6 or Atto 8*? 1,000 apart.", _hook(spec)
+
+
+def test_a_hook_that_names_the_car_is_left_alone():
+    for hook in ("*Land Cruiser 70* \u2014 still worth the price?",
+                 "*Xpander or Duster* \u2013 which fits a family better?",
+                 "*13,000 more* for the HR-V?"):
+        spec = _hook_spec(hook)
+        S.sharpen_hook(spec)
+        assert _hook(spec) == hook, (hook, _hook(spec))
+
+
+def test_fine_bands_are_not_turned_into_a_car_hook():
+    spec = _hook_spec("*Seat belt fine* \u2014 is it really only 400 dirhams in the UAE?",
+                      title="UAE seat belt fine", rows=(("Seat belt", 400), ("Red light", 1000)))
+    before = _hook(spec)
+    S.sharpen_hook(spec)
+    assert _hook(spec) == before, _hook(spec)
+
+
+def test_the_rebuilt_hook_passes_every_check():
+    spec = _hook_spec("*City or HR-V* \u2014 which gives more bang for your dirhams?")
+    S.tidy(spec)
+    hook_line = _hook(spec)
+    assert not [f for f in S._narration_faults(spec) if "apart" in f or "13,000" in f
+                or "HR-V*" in f], S._narration_faults(spec)
+    assert hook_line.endswith("apart."), hook_line
+
+
+def test_rules_videos_ask_for_a_send_and_price_videos_ask_for_a_follow():
+    """Playbook experiment 4: zero comments, saves and shares so far."""
+    def spec(title):
+        return {"title": title, "scenes": [
+            {"type": "hook", "text": "*Seat belt*?", "narration": "Four hundred."},
+            {"type": "verdict", "text": "v", "narration": "Buckle up."},
+            {"type": "question", "text": "q?", "narration": "Seat belt or phone: which costs more?"}]}
+    rules = spec("UAE seat belt fine – 400 dirhams")
+    price = spec("Honda 2026 prices in UAE – which model to buy")
+    bike = spec("Motorcycle helmet fine in UAE – 500 dirhams")
+    assert S.spoken(rules)[-1].endswith(S.SHARE_CAR), S.spoken(rules)[-1]
+    assert S.spoken(price)[-1].endswith(S.FOLLOW_CAR), S.spoken(price)[-1]
+    assert S.spoken(bike)[-1].endswith(S.SHARE_BIKE), S.spoken(bike)[-1]
+    assert S.screen_ask(rules) == S.SCREEN_SHARE_CAR
+    assert S.screen_ask(price) == S.R.T.SCREEN_CTA
+    assert S.describe(rules).rstrip().endswith("Send them this.")
+    assert S.describe(price).rstrip().endswith(S.R.T.END_CTA)
+    # A rules word inside a car title is still a car video.
+    assert not S.is_rules_video({"title": "Land Cruiser insurance cost vs Patrol"})
+
+
+def test_the_share_line_fits_the_room_the_follow_line_had():
+    for line in (S.SHARE_CAR, S.SHARE_BIKE):
+        assert S.speaking_seconds(line) - S.speaking_seconds("") <= S.follow_seconds()
 
 
 if __name__ == "__main__":

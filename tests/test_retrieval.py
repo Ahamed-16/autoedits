@@ -343,6 +343,53 @@ def test_an_expiry_block_is_announced_three_weeks_ahead():
     assert cars.expires_on({"basis": "December 2026"}) == _dt.date(2027, 1, 1)
 
 
+def test_a_two_car_question_finds_both_cars():
+    """14 Nov 2026: "toyota fj vs jetour t2" returned six Toyotas and no T2,
+    because the Toyota family has more rows to win a word count with."""
+    for q, a, b in (("toyota land cruiser fj vs jetour t2 price in uae",
+                     "Toyota Land Cruiser FJ ", "Jetour T2 "),
+                    ("nissan patrol vs toyota land cruiser price in uae",
+                     "Nissan Patrol 20", "Toyota Land Cruiser 20"),
+                    ("zeekr 7x or byd sealion 7", "Zeekr 7X ", "BYD Sealion 7 ")):
+        lines = facts_for(q).splitlines()[:2]
+        assert any(l.startswith(a) for l in lines) and any(l.startswith(b) for l in lines), \
+            f"{q!r} led with {[l[:40] for l in lines]}"
+
+
+def test_or_between_a_car_and_a_fuel_stays_one_question():
+    from autoedits.cars import compare_sides
+    assert compare_sides("hilux petrol or diesel") is None
+    assert compare_sides("land cruiser hybrid vs petrol uae") is None
+    assert compare_sides("honda city or toyota yaris") == ("honda city", "toyota yaris")
+
+
+def test_a_comparison_with_one_missing_car_finds_nothing():
+    """The Seagull failure (#134) through a comparison: half a video."""
+    assert facts_for("byd seagull vs mg 3 price in uae") == ""
+
+
+def test_rival_pairs_are_like_for_like():
+    from collections import Counter
+    from autoedits import cars
+    pairs = cars.comparison_pairs(40)
+    assert len(pairs) >= 20, len(pairs)
+    seen = Counter()
+    for a, b in pairs:
+        assert a["brand"].lower() != b["brand"].lower(), (a["model"], b["model"])
+        assert cars._PAIR_CLASS[a["segment"].strip().lower()] == \
+            cars._PAIR_CLASS[b["segment"].strip().lower()], (a["model"], b["model"])
+        pa, pb = float(a["price_from_aed"]), float(b["price_from_aed"])
+        assert abs(pa - pb) / min(pa, pb) <= cars.PAIR_GAP, (a["model"], b["model"])
+        assert cars._is_ev(a) == cars._is_ev(b), (a["model"], b["model"])
+        assert {a["brand"].lower(), b["brand"].lower()} & cars.POPULAR_BRANDS
+        q = cars.comparison_query(a, b)
+        assert len(facts_for(q).splitlines()) >= 2, q
+        assert " mg mg " not in f" {q} ", q
+        seen[(a["brand"], a["model"])] += 1
+        seen[(b["brand"], b["model"])] += 1
+    assert max(seen.values()) <= 2, seen.most_common(1)
+
+
 if __name__ == "__main__":
     bad = 0
     for name, fn in sorted(globals().items()):
