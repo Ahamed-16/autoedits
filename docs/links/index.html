@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Auto Edits · Dubai car culture</title>
+<meta name="description" content="The latest video and every series from The Auto Edits: Dubai car meets, supercar insider stories and UAE driving rules.">
+<meta property="og:title" content="The Auto Edits">
+<meta property="og:description" content="Dubai car culture: car meets, supercar stories and UAE rules, checked.">
+<meta property="og:image" content="https://i.ytimg.com/vi/PHYEGczQnvc/hqdefault.jpg">
+<meta name="theme-color" content="#0c0f17">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0f17;
+    --panel: #151a26;
+    --panel-2: #1c2232;
+    --line: #2a3246;
+    --fg: #f2f4f8;
+    --muted: #a3abbd;
+    --accent: #f5a623;
+    --red: #e02424;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -200px, #1d2640 0%, var(--bg) 60%) var(--bg);
+    color: var(--fg);
+    font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 520px; margin: 0 auto; padding: 32px 16px 48px; }
+  a { color: inherit; text-decoration: none; }
+
+  /* header */
+  .head { text-align: center; }
+  .badge {
+    width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 50%;
+    background: var(--accent); color: #111; display: grid; place-items: center;
+    font-weight: 900; font-size: 30px; letter-spacing: -1px;
+    box-shadow: 0 0 0 4px var(--bg), 0 0 0 6px var(--accent);
+  }
+  h1 { font-size: 26px; font-weight: 900; margin: 0; letter-spacing: -0.5px; }
+  .tag { color: var(--muted); margin: 6px 0 0; font-weight: 500; }
+  .tag b { color: var(--accent); font-weight: 700; }
+
+  .subscribe {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 22px 0 0; padding: 14px 18px; border-radius: 14px;
+    background: var(--red); font-weight: 700; font-size: 17px;
+  }
+  .subscribe svg { width: 22px; height: 22px; }
+  .socials { display: flex; justify-content: center; gap: 12px; margin-top: 14px; }
+  .socials a {
+    display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+    background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-weight: 600; font-size: 14px;
+  }
+  .socials svg { width: 17px; height: 17px; fill: currentColor; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  /* sections */
+  h2 {
+    font-size: 13px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--accent); margin: 34px 0 12px;
+  }
+  .latest {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow: hidden;
+  }
+  .frame { position: relative; aspect-ratio: 16 / 9; background: #000; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .latest p { margin: 0; padding: 12px 16px; color: var(--muted); font-size: 14px; }
+  .latest p a { color: var(--fg); font-weight: 600; }
+
+  .series { display: grid; gap: 12px; }
+  .card {
+    display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 10px;
+    transition: border-color .15s, background .15s;
+  }
+  .card:hover { border-color: var(--accent); background: var(--panel-2); }
+  .thumbs { position: relative; height: 84px; }
+  .thumbs img {
+    position: absolute; width: 84px; height: 84px; object-fit: cover; border-radius: 12px;
+    border: 2px solid var(--panel);
+  }
+  .thumbs img:nth-child(1) { left: 0; z-index: 3; }
+  .thumbs img:nth-child(2) { left: 14px; z-index: 2; opacity: .8; transform: scale(.92); }
+  .thumbs img:nth-child(3) { left: 28px; z-index: 1; opacity: .55; transform: scale(.84); }
+  .card h3 { margin: 0; font-size: 17px; font-weight: 900; letter-spacing: -0.2px; }
+  .card p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
+  .card .go { color: var(--accent); font-weight: 700; font-size: 13px; margin-top: 6px; display: inline-block; }
+
+  footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 13px; }
+  footer a { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <header class="head">
+    <div class="badge" aria-hidden="true">AE</div>
+    <h1>The Auto Edits</h1>
+    <p class="tag">Your daily dose of <b>Dubai car culture</b> 🇦🇪<br>New launches · real prices · supercar secrets</p>
+
+    <a class="subscribe" href="https://www.youtube.com/@TheAutoEdits?sub_confirmation=1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8Z"/><path fill="#e02424" d="M9.7 15.1V8.9l5.6 3.1-5.6 3.1Z"/></svg>
+      Subscribe on YouTube
+    </a>
+    <nav class="socials" aria-label="Other channels">
+      <a href="https://www.instagram.com/theautoedits/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1.1.4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1.1.4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1.1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1.1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2Zm0 4.9a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Zm0 8.1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm5.1-9.5a1.1 1.1 0 1 0 0 2.3 1.1 1.1 0 0 0 0-2.3Z"/></svg>
+        Instagram
+      </a>
+      <a href="https://www.threads.com/@theautoedits">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.9 11.2c-.1 0-.2-.1-.3-.1-.2-3-1.8-4.7-4.6-4.7-1.7 0-3.1.7-4 2l1.5 1.1c.6-1 1.6-1.2 2.4-1.2 1 0 1.7.3 2.2.9.4.4.6 1 .7 1.7-.8-.1-1.6-.2-2.5-.1-2.5.1-4.1 1.6-4 3.6.1 1 .6 1.9 1.4 2.4.7.5 1.6.7 2.6.6 1.3-.1 2.3-.6 3-1.4.5-.7.9-1.5 1-2.6.6.4 1.1.9 1.3 1.5.4 1 .4 2.7-1 4.1-1.2 1.2-2.7 1.8-4.9 1.8-2.5 0-4.3-.8-5.5-2.3-1.1-1.4-1.7-3.4-1.7-6s.6-4.6 1.7-6c1.2-1.5 3-2.3 5.5-2.3s4.4.8 5.6 2.3c.6.7 1 1.7 1.3 2.8l1.8-.5c-.3-1.4-.9-2.6-1.7-3.6C17.3 1.1 15 .1 12 .1c-3 0-5.3 1-6.8 2.9C3.8 4.7 3.1 7 3.1 10v.1c0 3 .7 5.3 2.1 7 1.5 1.9 3.8 2.9 6.8 2.9 2.7 0 4.5-.7 6.1-2.2 2-2 2-4.6 1.3-6.2-.5-1.1-1.4-2-2.5-2.4Zm-4.6 4.4c-1.1.1-2.2-.4-2.2-1.4 0-.8.5-1.6 2.5-1.7h.7c.6 0 1.3.1 1.8.2-.2 2.5-1.5 2.8-2.8 2.9Z"/></svg>
+        Threads
+      </a>
+    </nav>
+  </header>
+
+  <h2>Latest video</h2>
+  <section class="latest">
+    <div class="frame">
+      <iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UUIQT40V9GyEn7TashD6UQLw&rel=0"
+        title="Latest videos from The Auto Edits" loading="lazy"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowfullscreen></iframe>
+    </div>
+    <p>Always shows the newest upload. <a href="https://www.youtube.com/@TheAutoEdits/videos">See every video →</a></p>
+  </section>
+
+  <h2>The series</h2>
+  <section class="series">
+    <a class="card" href="https://www.youtube.com/playlist?list=PLMzF1ryLHlpM">
+      <div class="thumbs" aria-hidden="true">
+        <img src="https://i.ytimg.com/vi/PHYEGczQnvc/hqdefault.jpg" alt="">
+        <img src="https://i.ytimg.com/vi/5NTvy5hufsI/hqdefault.jpg" alt="">
+        <img src="https://i.ytimg.com/vi/GBYCpA5yZi8/hqdefault.jpg" alt="">
+      </div>
+      <div>
+        <h3>Dubai Car Meet Files</h3>
+        <p>Real cars, filmed at UAE meets and expos: builds, classics and hypercars.</p>
+        <span class="go">Watch the series →</span>
+      </div>
+    </a>
+    <a class="card" href="https://www.youtube.com/playlist?list=PLAhaPT87yUdg">
+      <div class="thumbs" aria-hidden="true">
+        <img src="https://i.ytimg.com/vi/Uhtr74KhApg/hqdefault.jpg" alt="">
+        <img src="https://i.ytimg.com/vi/nBCu9_-50mU/hqdefault.jpg" alt="">
+        <img src="https://i.ytimg.com/vi/eSpIgIq00Os/hqdefault.jpg" alt="">
+      </div>
+      <div>
+        <h3>Supercar Insider</h3>
+        <p>How the supercar world really works: allocations, homologation, sold-out launches.</p>
+        <span class="go">Watch the series →</span>
+      </div>
+    </a>
+    <a class="card" href="https://www.youtube.com/playlist?list=PLBP1yOx_5Ydk">
+      <div class="thumbs" aria-hidden="true">
+        <img src="https://i.ytimg.com/vi/azJycIWUJ2E/hqdefault.jpg" alt="">
+        <img src="https://i.ytimg.com/vi/xkEvucuS7oY/hqdefault.jpg" alt="">
+        <img src="https://i.ytimg.com/vi/Kp7u8Ykv5UU/hqdefault.jpg" alt="">
+      </div>
+      <div>
+        <h3>UAE Rules</h3>
+        <p>Fines, licences and the 2027 changes, checked against official sources.</p>
+        <span class="go">Watch the series →</span>
+      </div>
+    </a>
+  </section>
+
+  <footer>
+    The Auto Edits · Dubai, UAE<br>
+    <a href="../">About</a> · <a href="../privacy.html">Privacy policy</a>
+  </footer>
+</main>
+</body>
+</html>
