@@ -920,6 +920,26 @@ def test_the_share_line_fits_the_room_the_follow_line_had():
         assert S.speaking_seconds(line) - S.speaking_seconds("") <= S.follow_seconds()
 
 
+
+def test_xtrail_is_said_as_ex_trail():
+    """25 Dec 2026: the writer put a non-breaking hyphen in "X\u2011Trail" and
+    the voice said it wrongly. The hyphen is folded and the name respelled for
+    the engine only; the screen text keeps "X-Trail"."""
+    from autoedits.voice import speakable
+    for written in ("X\u2011Trail", "X-Trail", "X Trail", "x-trail", "X\u2010Trail"):
+        assert speakable(f"the {written} and the RAV4") == \
+            "the Ex Trail and the RAV four", written
+    assert speakable("the X\u2011Trail's top trim") == "the Ex Trail's top trim"
+    # Words that merely contain the letters are left alone.
+    assert speakable("next trail, hex trail") == "next trail, hex trail"
+
+
+def test_a_non_breaking_hyphen_is_a_plain_hyphen_for_the_voice():
+    from autoedits.voice import speakable
+    assert "\u2011" not in speakable("the top\u2011trim price")
+    assert speakable("the top\u2011trim price") == "the top-trim price"
+
+
 if __name__ == "__main__":
     bad = 0
     for name, fn in sorted(globals().items()):

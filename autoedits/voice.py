@@ -173,6 +173,21 @@ _BY = re.compile(r"(?<!\w)(\d+)\s*[xX]\s*(\d+)(?!\w)")
 # A number, with optional comma groups and an optional decimal part.
 _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 
+# The writer model emits U+2011 (non-breaking hyphen) where a plain "-"
+# belongs: "X\u2011Trail", "top\u2011trim". The engine has no clear reading for
+# it, and "X\u2011Trail" came out wrong in the 25 Dec draft. Only true hyphens
+# are folded. En and em dashes are left alone on purpose: they give a pause
+# the voice already handles, and changing them would change every draft.
+_HYPHENS = str.maketrans({"\u2010": "-", "\u2011": "-", "\u00a0": " "})
+
+# Names the engine does not say correctly on its own. Respelled the way a
+# person says them; only the text handed to the synthesiser changes, the
+# screen keeps the real name. Add a line here when a name sounds wrong.
+_RESPELL = (
+    # "X-Trail" is "ex trail": the letter X, then "trail".
+    (re.compile(r"(?<![A-Za-z])X[-\s]?Trail(?![A-Za-z])", re.I), "Ex Trail"),
+)
+
 
 def speakable(text: str) -> str:
     """The narration rewritten as words, for the voice engine.
@@ -203,6 +218,9 @@ def speakable(text: str) -> str:
         # engine would have read aloud exactly as written.
         return " " + out + " "
 
+    text = text.translate(_HYPHENS)
+    for pattern, spoken in _RESPELL:
+        text = pattern.sub(spoken, text)
     out = _NUMBER.sub(one, _BY.sub(r"\1 by \2", text))
     # Tidy the seams, and keep punctuation tight to the word before it so
     # sentence splitting still works.
