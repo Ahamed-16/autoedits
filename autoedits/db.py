@@ -78,10 +78,16 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+BUSY_TIMEOUT_S = 30
+
+
 @contextmanager
 def conn():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(DB_PATH)
+    # Wait up to 30 s for another writer (a publish run, the metrics sync)
+    # instead of SQLite's default 5 s, which is what crashed the review app
+    # with "database is locked" on 1 Dec.
+    c = sqlite3.connect(DB_PATH, timeout=BUSY_TIMEOUT_S)
     c.row_factory = sqlite3.Row
     try:
         yield c
@@ -107,7 +113,29 @@ REST_AFTER = 2
 REST_DAYS = 7
 
 
+def use_wal() -> None:
+    """Switch the file to WAL mode, once; it stays set inside the file.
+
+    In WAL mode the review app can read while a publish or metrics run is
+    writing, rather than queueing behind it. SQLite keeps two helper files
+    beside the database (autoedits.db-wal, autoedits.db-shm); back up all
+    three together, or copy the .db while nothing is running. If another
+    program has the file open the switch is skipped and tried again on the
+    next start.
+    """
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    c = sqlite3.connect(DB_PATH, timeout=BUSY_TIMEOUT_S)
+    try:
+        if c.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+            c.execute("PRAGMA journal_mode=WAL")
+    except sqlite3.OperationalError:
+        pass
+    finally:
+        c.close()
+
+
 def init() -> None:
+    use_wal()
     with conn() as c:
         c.executescript(SCHEMA)
         have = {r["name"] for r in c.execute("PRAGMA table_info(videos)")}

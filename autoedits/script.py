@@ -37,6 +37,10 @@ VOICE
 - Direct, specific, a little blunt. A knowledgeable friend, not a brochure.
 - Short sentences. No filler openers ("In today's video", "Let's dive in").
 - Never hype adjectives: no "insane", "shocking", "huge", "you won't believe".
+- Every sentence adds a new fact or moves the video on. Never say the same
+  thing twice in different words.
+- Plain words anyone can follow, said the way you would tell a friend. Each
+  line leads into the next. Cut filler, keep every important fact.
 - Dirhams (AED). Local specifics land: Salik, RTA, Sheikh Zayed Road, agency
   warranty, GCC spec, resale to the used market, summer heat on batteries.
 
@@ -1217,6 +1221,15 @@ def fit_facts(facts: str, build) -> str:
     return "\n".join(rows)
 
 
+def _retention_brief() -> str:
+    """retention.prompt_block(), or "" if anything about it goes wrong."""
+    try:
+        from .retention import prompt_block
+        return prompt_block()
+    except Exception:                                 # noqa: BLE001
+        return ""
+
+
 def _generate(query: str, facts: str = "", writer: str | None = None) -> dict:
     """Write a script for a search query.
 
@@ -1241,9 +1254,13 @@ def _generate(query: str, facts: str = "", writer: str | None = None) -> dict:
         "below is a motorcycle or scooter. Say motorcycle, bike or scooter, "
         "never car. Speeds in narration are \"kilometres an hour\".\n\n"
         if is_bike_query(query) else "")
+    # What this channel's own viewers did with recent scripts (retention.py).
+    # Empty unless the weekly notes are fresh, so the prompt is unchanged on a
+    # machine that has never run Analytics.
+    viewer_brief = _retention_brief()
     def build(facts: str) -> str:
         return (
-            f"{bike_brief}"
+            f"{bike_brief}{viewer_brief}"
             f"Search query to answer: \"{query}\"\n\n"
             f"{'Verified facts you may use (prefer these over anything else):' if facts else ''}\n"
             f"{facts}\n\n"

@@ -461,8 +461,9 @@ def test_a_title_naming_a_model_scopes_its_cheapest_claim():
 def test_a_withheld_row_cannot_be_the_cheapest():
     """The Qin Plus EV is marked CONFLICT. usable() must keep it out of
     retrieval, and therefore out of the superlative check's pool."""
-    from autoedits.cars import load, usable
-    rows = [r for r in load() if r["model"] == "Qin Plus EV"]
+    from autoedits.cars import load, load_parked, usable
+    # Parked on 2 Dec 2026 (not in BYD UAE's lineup); still withheld.
+    rows = [r for r in load() + load_parked() if r["model"] == "Qin Plus EV"]
     assert rows and not usable(rows[0]), "the contradicted Qin Plus row is still usable"
 
 

@@ -23,7 +23,20 @@ from autoedits import db, publish, sources, theme as T
 
 st.set_page_config(page_title="Auto Edits — review", page_icon="🎬",
                    layout="centered")
-db.init()
+
+
+@st.cache_resource
+def _db_ready() -> bool:
+    """Create/upgrade the tables once per app start, not on every click.
+
+    Streamlit reruns this whole file on each interaction; running the schema
+    script every time meant every click needed the database to itself.
+    """
+    db.init()
+    return True
+
+
+_db_ready()
 
 st.title("Review queue")
 
@@ -58,7 +71,8 @@ def description_report(desc: str, scenes: list[dict]) -> list[tuple[bool, str]]:
     return checks
 
 
-tab_drafts, tab_ready, tab_perf = st.tabs(["Drafts", "Approved", "Performance"])
+tab_drafts, tab_ready, tab_comments, tab_perf = st.tabs(
+    ["Drafts", "Approved", "Comments", "Performance"])
 
 
 # ------------------------------------------------------------------ drafts --
@@ -96,6 +110,23 @@ with tab_drafts:
                 for label, src in claims:
                     ok = src and src != "— no source —"
                     st.markdown(f"{'✅' if ok else '⚠️'} *{label}* — {src}")
+
+            # Hook score and title checks (autoedits/hooks.py). Advisory: a
+            # low score is a reason to look again, not to reject.
+            from autoedits import hooks as HK
+            spec_like = {"title": row["title"], "scenes": scenes}
+            score, checks = HK.hook_score(spec_like)
+            screen_hook, _ = HK.hook_of(spec_like)
+            tprobs = HK.title_problems(row["title"] or "", screen_hook)
+            if any(s.get("type") == "hook" for s in scenes):
+                with st.expander(f"Hook {score}/100"
+                                 + (" · check it" if score < HK.PASS_SCORE else "")
+                                 + (f" · {len(tprobs)} title note(s)" if tprobs else ""),
+                                 expanded=score < HK.PASS_SCORE or bool(tprobs)):
+                    for ok, label in checks:
+                        st.markdown(f"{'✅' if ok else '⚠️'} {label}")
+                    for p in tprobs:
+                        st.markdown(f"⚠️ {p}")
 
             # Captions on a photo short are claims too — a model name with
             # nothing behind it but recognition. A VENOM-badged 991 went out
@@ -170,6 +201,56 @@ with tab_ready:
                 done = publish.upload_approved()
             st.success(f"Published {len(done)} video(s).")
             st.rerun()
+
+
+# ---------------------------------------------------------------- comments --
+with tab_comments:
+    from autoedits import comments as CM
+    st.caption("Reply drafts for new YouTube comments. Nothing is posted until "
+               "you press Post reply. Edit the text first if it isn't quite you.")
+    if not CM.TOKEN.exists():
+        st.info("Comment access isn't connected yet. Run "
+                "`python -m autoedits.comments --auth` once (a browser opens "
+                "for you to sign in), then `python -m autoedits.comments --fetch`.")
+    if st.button("Check for new comments"):
+        with st.spinner("Reading comments and drafting replies…"):
+            try:
+                res = CM.fetch_and_draft()
+            except Exception as exc:                  # noqa: BLE001
+                st.error(f"Couldn't read comments: {type(exc).__name__}: {str(exc)[:200]}")
+            else:
+                if res["ready"]:
+                    st.success(f"{res['new']} new comment(s), {res['drafted']} drafted.")
+                else:
+                    st.warning("Not connected: run `python -m autoedits.comments --auth`.")
+    waiting = CM.waiting_rows()
+    if not waiting:
+        st.info("No comments waiting for a reply.")
+    for row in waiting:
+        with st.container(border=True):
+            st.markdown(f"**{row['author']}** on *{row['video_title'] or row['video_id']}*")
+            st.write(row["text"])
+            if row["video_id"]:
+                st.caption(f"https://www.youtube.com/watch?v={row['video_id']}"
+                           f"&lc={row['comment_id']}")
+            if row["note"]:
+                st.warning(row["note"])
+            text = st.text_area("Reply", value=row["draft"] or "",
+                                key=f"cm{row['comment_id']}", max_chars=CM.REPLY_MAX_CHARS)
+            c1, c2 = st.columns([1.3, 1])
+            if c1.button("Post reply", key=f"cmpost{row['comment_id']}", type="primary",
+                         disabled=not text.strip()):
+                try:
+                    CM.post_reply(row["comment_id"], text)
+                except Exception as exc:              # noqa: BLE001
+                    st.error(f"Not posted: {type(exc).__name__}: {str(exc)[:200]}")
+                else:
+                    st.success("Posted.")
+                    st.rerun()
+            if c2.button("Skip", key=f"cmskip{row['comment_id']}",
+                         help="No reply; it won't be shown again"):
+                CM.set_status(row["comment_id"], "skipped", note="skipped by you")
+                st.rerun()
 
 
 # ------------------------------------------------------------- performance --

@@ -95,6 +95,12 @@ def make_one(topic_row) -> int | None:
     db.mark_topic_used(topic_row["id"])
     print(f"    draft #{vid}  {video_path.name}  "
           f"{sum(s.duration for s in scenes):.0f}s")
+    # Advisory hook score and title checks (autoedits/hooks.py); never blocks.
+    try:
+        from . import hooks
+        print(f"    {hooks.report(spec)}")
+    except Exception:                                 # noqa: BLE001
+        pass
     return vid
 
 
@@ -488,5 +494,31 @@ if __name__ == "__main__":
         _topics.top_up_comparisons()
     except Exception as exc:                          # noqa: BLE001
         print(f"  (comparison top-up skipped: {type(exc).__name__}: {str(exc)[:120]})")
+    # The retention loop: once a week, read where viewers left recent videos
+    # so tonight's scripts are written with it (autoedits/retention.py). Off
+    # with `retention: {nightly: false}` in config.yaml. Never costs the night.
+    if (CFG.get("retention") or {}).get("nightly", True):
+        try:
+            from . import retention
+            print(f"\nRetention: {retention.refresh()}")
+        except Exception as exc:                      # noqa: BLE001
+            print(f"  (retention notes skipped: {type(exc).__name__}: {str(exc)[:120]})")
     run()
     instagram_catch_up()
+    # Reply drafts for new YouTube comments, waiting on the review app's
+    # Comments tab. Reads and drafts only; nothing is posted without your
+    # click. Off with `comments: {nightly: false}`. Never costs the night.
+    if (CFG.get("comments") or {}).get("nightly", True):
+        try:
+            from . import comments
+            comments.nightly()
+        except Exception as exc:                      # noqa: BLE001
+            print(f"  (comment drafts skipped: {type(exc).__name__}: {str(exc)[:120]})")
+    # Real-footage Shorts from work/*/footage.json specs marked "ready".
+    # Off unless config.yaml has `footage_shorts: {nightly: 1}`; see
+    # autoedits/footage_shorts.py. A failure here must not cost the night.
+    try:
+        from . import footage_shorts
+        footage_shorts.nightly()
+    except Exception as exc:                          # noqa: BLE001
+        print(f"  (footage Shorts skipped: {type(exc).__name__}: {str(exc)[:120]})")

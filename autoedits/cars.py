@@ -55,6 +55,25 @@ def load() -> list[dict]:
         return [r for r in csv.DictReader(fh) if r.get("model")]
 
 
+PARKED_PATH = ROOT / "data" / "cars_parked.csv"
+
+
+def load_parked() -> list[dict]:
+    """Cars taken out of cars.csv: not in the brand's current UAE lineup, or
+    held back for a data problem. They are never handed to the writer, but
+    their names stay known. Without this, parking the C-HR on 2 Dec 2026 made
+    "toyota c-hr price" an unknown phrase, answered with a Raize, a Yaris and
+    a Liteace: the sibling failure again.
+    """
+    if not PARKED_PATH.exists():
+        return []
+    with open(PARKED_PATH, newline="", encoding="utf-8") as fh:
+        rows = [r for r in csv.DictReader(fh) if r.get("model")]
+    for r in rows:
+        r["confidence"] = "CONFLICT (parked)"
+    return rows
+
+
 def load_bikes() -> list[dict]:
     """Motorcycle prices. Same price columns as cars.csv, plus engine_cc.
 
@@ -1081,7 +1100,7 @@ def _facts_for_one(query: str, limit: int = 12) -> str:
     # so "hyundai venue price" passed this check and was answered with a Grand
     # i10, a Kona and a Creta: the Seagull failure (#134) by another route.
     if missing_model(query, [r for r in rows if usable(r)]) \
-            or withheld_model(query, rows):
+            or withheld_model(query, rows + ([] if bike else load_parked())):
         return ""
     if bike and not wants_offroad(query):
         rows = [r for r in rows if road_bike(r)]

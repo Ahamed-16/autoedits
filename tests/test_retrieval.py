@@ -152,8 +152,11 @@ def test_a_withheld_model_is_not_answered_with_its_siblings():
     """10 Nov 2026: the Hyundai Venue row is CONFLICT, so it is never handed
     to the writer, but "venue" still counted as a known model. The query was
     answered with a Grand i10, a Kona and a Creta under a Venue title."""
-    from autoedits.cars import load, usable
-    venue = [r for r in load() if r["brand"] == "Hyundai" and r["model"] == "Venue"]
+    from autoedits.cars import load, load_parked, usable
+    # The Venue was parked on 2 Dec 2026 (not in Hyundai UAE's lineup); a
+    # parked row is withheld by definition, so it still serves as the fixture.
+    venue = [r for r in load() + load_parked()
+             if r["brand"] == "Hyundai" and r["model"] == "Venue"]
     assert venue and not any(usable(r) for r in venue), "the fixture row changed"
     assert not facts_for("hyundai venue price in uae")
     # "c-hr" is split into "c" and "hr", and "c" is a token of other models,
@@ -303,8 +306,9 @@ def test_the_fuel_rows_are_this_months():
 
 def test_rows_contradicted_by_the_official_price_are_withheld():
     """29 Oct check of the 28 aggregator rows that lead a 'cheapest' claim."""
-    from autoedits.cars import facts_for, load, usable
-    rows = {(r["brand"], r["model"]): r for r in load()}
+    from autoedits.cars import facts_for, load, load_parked, usable
+    # Parked rows (2 Dec 2026: C-HR, Venue, Aion ES) are withheld too.
+    rows = {(r["brand"], r["model"]): r for r in load_parked() + load()}
     for key in [("Toyota", "C-HR"), ("BAIC", "X55"), ("Hyundai", "Venue"),
                 ("Geely", "EX5"), ("GAC", "Aion ES"), ("Mitsubishi", "Attrage")]:
         assert not usable(rows[key]), f"{key} is still handed to the writer"

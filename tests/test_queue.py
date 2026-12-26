@@ -289,9 +289,12 @@ CAR_TOPICS = ["toyota land cruiser price in uae", "nissan patrol price in uae",
               "kia sportage price in uae"]
 
 
-def test_one_slot_a_night_goes_to_a_covered_bike_topic():
+def test_one_slot_a_night_goes_to_a_covered_bike_topic(monkeypatch):
     """Bike topics sit far below the car topics by score. The reserved slot
     is the only way one is ever built."""
+    # config.yaml sets bike_slots_per_night: 0 since 22 Dec 2026; this test is
+    # about the slot itself, so pin it on rather than read the live setting.
+    monkeypatch.setattr(P, "BIKE_SLOTS", 1)
     cars = CAR_TOPICS
     text, _, built = _run_built(cars + ["cheapest motorcycle in uae"],
                                 set(cars) | {"cheapest motorcycle in uae"}, 3)
@@ -299,7 +302,8 @@ def test_one_slot_a_night_goes_to_a_covered_bike_topic():
     assert built[1:] == cars[:2], f"the car slots were not filled in order: {built}"
 
 
-def test_an_unbacked_bike_slot_goes_back_to_the_cars():
+def test_an_unbacked_bike_slot_goes_back_to_the_cars(monkeypatch):
+    monkeypatch.setattr(P, "BIKE_SLOTS", 1)
     cars = CAR_TOPICS
     text, _, built = _run_built(cars + ["yamaha r1 price in uae"], set(cars), 3)
     assert built == cars[:3], built
