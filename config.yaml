@@ -10,8 +10,8 @@ channel:
   language: en
 
 pipeline:
-  drafts_per_night: 3         # 3 good ones beat 20 generated ones
-  bike_slots_per_night: 1     # of those 3, one is a motorcycle topic when
+  drafts_per_night: 1         # was 3; cut 22 Dec 2026: price Shorts average ~95 views, footage Shorts ~1,000
+  bike_slots_per_night: 0     # was 1; with 1 draft a night a bike slot would take every night. Set 1 for bike-only nights
                               # bikes.csv / bike_rules.csv can back one;
                               # otherwise the slot goes back to a car topic
   require_sources: true       # bin a script rather than publish an invented number
@@ -49,7 +49,7 @@ models:
 
   # "", low, medium or high. Empty leaves Groq's default. Setting "low" buys
   # back budget for the script itself at the cost of shallower reasoning.
-  groq_reasoning_effort: ""
+  groq_reasoning_effort: low
 
   # Used when writer: ollama. You already have Ollama installed.
   #   ollama pull llama3.1:8b

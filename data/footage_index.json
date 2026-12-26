@@ -1,0 +1,1371 @@
+{
+ "about": "Clips you can reuse in Shorts. Every source is a finished video that already went through the plate and face blur, so nothing here needs blurring again. Times are seconds into the source file. Built 15 Dec 2026 from the long videos' on-screen cards.",
+ "sources": {
+  "grand12": {
+   "path": "longform/grand12_long/grand12_long.mp4",
+   "panel": [
+    172,
+    3,
+    604,
+    1074
+   ],
+   "event": "Grand 12 Picnic, Dubai",
+   "filmed": "2025-02-02",
+   "blurred": true,
+   "kind": "video"
+  },
+  "expo": {
+   "path": "longform/4x4_expo/4x4_expo_long.mp4",
+   "panel": [
+    110,
+    0,
+    810,
+    1080
+   ],
+   "event": "4x4 Expo, Dubai",
+   "filmed": "2026-11-21",
+   "blurred": true,
+   "kind": "photo"
+  }
+ },
+ "clips": [
+  {
+   "source": "grand12",
+   "car": "Lamborghini Aventador",
+   "chapter": "Arrivals",
+   "t0": 10.3,
+   "t1": 11.7,
+   "id": "grand12:lamborghini-aventador:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Lamborghini Aventador",
+   "chapter": "Arrivals",
+   "t0": 12.3,
+   "t1": 14.2,
+   "id": "grand12:lamborghini-aventador:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Lamborghini Aventador",
+   "chapter": "Arrivals",
+   "t0": 14.8,
+   "t1": 15.7,
+   "id": "grand12:lamborghini-aventador:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Lamborghini Aventador",
+   "chapter": "Arrivals",
+   "t0": 16.3,
+   "t1": 17.2,
+   "id": "grand12:lamborghini-aventador:4"
+  },
+  {
+   "source": "grand12",
+   "car": "BMW M4 Competition",
+   "chapter": "Arrivals",
+   "t0": 19.05,
+   "t1": 20.45,
+   "id": "grand12:bmw-m4-competition:1"
+  },
+  {
+   "source": "grand12",
+   "car": "BMW M4 Competition",
+   "chapter": "Arrivals",
+   "t0": 22.3,
+   "t1": 24.95,
+   "id": "grand12:bmw-m4-competition:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Ferrari 458 Speciale",
+   "chapter": "Arrivals",
+   "t0": 26.8,
+   "t1": 30.95,
+   "id": "grand12:ferrari-458-speciale:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Ferrari 458 Speciale",
+   "chapter": "Arrivals",
+   "t0": 31.55,
+   "t1": 35.7,
+   "id": "grand12:ferrari-458-speciale:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Range Rover Classic",
+   "chapter": "Arrivals",
+   "t0": 38.8,
+   "t1": 42.45,
+   "id": "grand12:range-rover-classic:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Range Rover Classic",
+   "chapter": "Arrivals",
+   "t0": 43.05,
+   "t1": 44.2,
+   "id": "grand12:range-rover-classic:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Cadillac XLR",
+   "chapter": "Arrivals",
+   "t0": 53.55,
+   "t1": 54.45,
+   "id": "grand12:cadillac-xlr:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Cadillac XLR",
+   "chapter": "Arrivals",
+   "t0": 57.55,
+   "t1": 58.7,
+   "id": "grand12:cadillac-xlr:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Audi R8",
+   "chapter": "Arrivals",
+   "t0": 61.05,
+   "t1": 62.7,
+   "id": "grand12:audi-r8:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Audi R8",
+   "chapter": "Arrivals",
+   "t0": 64.55,
+   "t1": 66.45,
+   "id": "grand12:audi-r8:2"
+  },
+  {
+   "source": "grand12",
+   "car": "McLaren 650S Spider",
+   "chapter": "Arrivals",
+   "t0": 67.05,
+   "t1": 69.45,
+   "id": "grand12:mclaren-650s-spider:1"
+  },
+  {
+   "source": "grand12",
+   "car": "McLaren 650S Spider",
+   "chapter": "Arrivals",
+   "t0": 70.05,
+   "t1": 71.2,
+   "id": "grand12:mclaren-650s-spider:2"
+  },
+  {
+   "source": "grand12",
+   "car": "McLaren 650S Spider",
+   "chapter": "Arrivals",
+   "t0": 71.8,
+   "t1": 75.95,
+   "id": "grand12:mclaren-650s-spider:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Bugatti Chiron",
+   "chapter": "Hypercars",
+   "t0": 76.55,
+   "t1": 80.45,
+   "id": "grand12:bugatti-chiron:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Bugatti Chiron",
+   "chapter": "Hypercars",
+   "t0": 81.05,
+   "t1": 82.45,
+   "id": "grand12:bugatti-chiron:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Bugatti Chiron",
+   "chapter": "Hypercars",
+   "t0": 83.05,
+   "t1": 83.95,
+   "id": "grand12:bugatti-chiron:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Bugatti Chiron",
+   "chapter": "Hypercars",
+   "t0": 84.55,
+   "t1": 85.45,
+   "id": "grand12:bugatti-chiron:4"
+  },
+  {
+   "source": "grand12",
+   "car": "Aston Martin Valkyrie",
+   "chapter": "Hypercars",
+   "t0": 87.3,
+   "t1": 95.45,
+   "id": "grand12:aston-martin-valkyrie:1"
+  },
+  {
+   "source": "grand12",
+   "car": "McLaren P1",
+   "chapter": "Hypercars",
+   "t0": 97.3,
+   "t1": 100.45,
+   "id": "grand12:mclaren-p1:1"
+  },
+  {
+   "source": "grand12",
+   "car": "McLaren P1",
+   "chapter": "Hypercars",
+   "t0": 101.05,
+   "t1": 102.45,
+   "id": "grand12:mclaren-p1:2"
+  },
+  {
+   "source": "grand12",
+   "car": "McLaren P1",
+   "chapter": "Hypercars",
+   "t0": 103.05,
+   "t1": 104.95,
+   "id": "grand12:mclaren-p1:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche Carrera GT",
+   "chapter": "Hypercars",
+   "t0": 106.8,
+   "t1": 109.95,
+   "id": "grand12:porsche-carrera-gt:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche Carrera GT",
+   "chapter": "Hypercars",
+   "t0": 111.8,
+   "t1": 112.7,
+   "id": "grand12:porsche-carrera-gt:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Saleen S7",
+   "chapter": "Hypercars",
+   "t0": 113.3,
+   "t1": 120.45,
+   "id": "grand12:saleen-s7:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Ferrari Monza SP1",
+   "chapter": "Hypercars",
+   "t0": 121.05,
+   "t1": 126.2,
+   "id": "grand12:ferrari-monza-sp1:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Ferrari Testarossa",
+   "chapter": "Hypercars",
+   "t0": 126.8,
+   "t1": 128.95,
+   "id": "grand12:ferrari-testarossa:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Ferrari Testarossa",
+   "chapter": "Hypercars",
+   "t0": 129.55,
+   "t1": 132.45,
+   "id": "grand12:ferrari-testarossa:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Ferrari F355",
+   "chapter": "Hypercars",
+   "t0": 133.05,
+   "t1": 139.7,
+   "id": "grand12:ferrari-f355:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Lotus 3-Eleven",
+   "chapter": "Hypercars",
+   "t0": 140.3,
+   "t1": 147.2,
+   "id": "grand12:lotus-3-eleven:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 962",
+   "chapter": "The Porsche row",
+   "t0": 147.8,
+   "t1": 148.7,
+   "id": "grand12:porsche-962:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 962",
+   "chapter": "The Porsche row",
+   "t0": 149.3,
+   "t1": 152.95,
+   "id": "grand12:porsche-962:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 962",
+   "chapter": "The Porsche row",
+   "t0": 157.3,
+   "t1": 158.95,
+   "id": "grand12:porsche-962:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 935",
+   "chapter": "The Porsche row",
+   "t0": 162.05,
+   "t1": 163.2,
+   "id": "grand12:porsche-935:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 935",
+   "chapter": "The Porsche row",
+   "t0": 165.05,
+   "t1": 166.7,
+   "id": "grand12:porsche-935:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 550 Spyder",
+   "chapter": "The Porsche row",
+   "t0": 168.55,
+   "t1": 172.2,
+   "id": "grand12:porsche-550-spyder:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 930 Turbo",
+   "chapter": "The Porsche row",
+   "t0": 172.8,
+   "t1": 175.2,
+   "id": "grand12:porsche-930-turbo:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 930 Turbo",
+   "chapter": "The Porsche row",
+   "t0": 175.8,
+   "t1": 176.95,
+   "id": "grand12:porsche-930-turbo:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 930 Turbo",
+   "chapter": "The Porsche row",
+   "t0": 177.55,
+   "t1": 178.7,
+   "id": "grand12:porsche-930-turbo:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 993",
+   "chapter": "The Porsche row",
+   "t0": 180.55,
+   "t1": 184.2,
+   "id": "grand12:porsche-993:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 993",
+   "chapter": "The Porsche row",
+   "t0": 184.8,
+   "t1": 186.7,
+   "id": "grand12:porsche-993:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 911 Turbo Cabriolet (997)",
+   "chapter": "The Porsche row",
+   "t0": 187.3,
+   "t1": 188.95,
+   "id": "grand12:porsche-911-turbo-cabriolet-997:1",
+   "label": "Porsche 911 Turbo Cabriolet"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 911 Turbo Cabriolet (997)",
+   "chapter": "The Porsche row",
+   "t0": 189.55,
+   "t1": 191.45,
+   "id": "grand12:porsche-911-turbo-cabriolet-997:2",
+   "label": "Porsche 911 Turbo Cabriolet"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 911 Turbo Cabriolet (997)",
+   "chapter": "The Porsche row",
+   "t0": 192.05,
+   "t1": 192.95,
+   "id": "grand12:porsche-911-turbo-cabriolet-997:3",
+   "label": "Porsche 911 Turbo Cabriolet"
+  },
+  {
+   "source": "grand12",
+   "car": "Porsche 911 GT3 (992)",
+   "chapter": "The Porsche row",
+   "t0": 193.55,
+   "t1": 199.95,
+   "id": "grand12:porsche-911-gt3-992:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan Skyline GT-R R34",
+   "chapter": "JDM legends",
+   "t0": 203.05,
+   "t1": 203.95,
+   "id": "grand12:nissan-skyline-gt-r-r34:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan Skyline GT-R R34",
+   "chapter": "JDM legends",
+   "t0": 204.55,
+   "t1": 205.45,
+   "id": "grand12:nissan-skyline-gt-r-r34:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan Skyline GT-R R34",
+   "chapter": "JDM legends",
+   "t0": 206.05,
+   "t1": 210.45,
+   "id": "grand12:nissan-skyline-gt-r-r34:3"
+  },
+  {
+   "source": "grand12",
+   "car": "RB26 engine",
+   "chapter": "JDM legends",
+   "t0": 211.05,
+   "t1": 214.7,
+   "id": "grand12:rb26-engine:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan GT-R R35",
+   "chapter": "JDM legends",
+   "t0": 217.8,
+   "t1": 224.2,
+   "id": "grand12:nissan-gt-r-r35:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota Supra MK4",
+   "chapter": "JDM legends",
+   "t0": 224.8,
+   "t1": 228.95,
+   "id": "grand12:toyota-supra-mk4:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota Supra MK4",
+   "chapter": "JDM legends",
+   "t0": 229.55,
+   "t1": 232.7,
+   "id": "grand12:toyota-supra-mk4:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota Supra MK3",
+   "chapter": "JDM legends",
+   "t0": 233.3,
+   "t1": 235.2,
+   "id": "grand12:toyota-supra-mk3:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Mazda RX-7 FD",
+   "chapter": "JDM legends",
+   "t0": 238.3,
+   "t1": 240.45,
+   "id": "grand12:mazda-rx-7-fd:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Mazda RX-7 FD",
+   "chapter": "JDM legends",
+   "t0": 241.05,
+   "t1": 242.7,
+   "id": "grand12:mazda-rx-7-fd:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Mazda RX-7 FD",
+   "chapter": "JDM legends",
+   "t0": 243.3,
+   "t1": 244.7,
+   "id": "grand12:mazda-rx-7-fd:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Datsun 240Z",
+   "chapter": "JDM legends",
+   "t0": 245.3,
+   "t1": 246.45,
+   "id": "grand12:datsun-240z:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota AE86 Sprinter Trueno",
+   "chapter": "JDM legends",
+   "t0": 253.3,
+   "t1": 256.45,
+   "id": "grand12:toyota-ae86-sprinter-trueno:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Mitsubishi 3000GT",
+   "chapter": "JDM legends",
+   "t0": 258.3,
+   "t1": 266.2,
+   "id": "grand12:mitsubishi-3000gt:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan 370Z Nismo and 350Z",
+   "chapter": "JDM legends",
+   "t0": 266.8,
+   "t1": 270.2,
+   "id": "grand12:nissan-370z-nismo-and-350z:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan 370Z Nismo and 350Z",
+   "chapter": "JDM legends",
+   "t0": 270.8,
+   "t1": 272.45,
+   "id": "grand12:nissan-370z-nismo-and-350z:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Nissan Silvia S15",
+   "chapter": "JDM legends",
+   "t0": 273.05,
+   "t1": 277.7,
+   "id": "grand12:nissan-silvia-s15:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota Land Cruiser FJ40, 60 and 80 Series",
+   "chapter": "JDM legends",
+   "t0": 278.3,
+   "t1": 282.2,
+   "id": "grand12:toyota-land-cruiser-fj40-60-and-80-series:1",
+   "label": "Land Cruiser FJ40, 60 and 80"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota Land Cruiser FJ40, 60 and 80 Series",
+   "chapter": "JDM legends",
+   "t0": 285.3,
+   "t1": 286.7,
+   "id": "grand12:toyota-land-cruiser-fj40-60-and-80-series:2",
+   "label": "Land Cruiser FJ40, 60 and 80"
+  },
+  {
+   "source": "grand12",
+   "car": "Mitsubishi Lancer Evolution VI Tommi Mäkinen Edition",
+   "chapter": "Rally legends",
+   "t0": 287.3,
+   "t1": 294.45,
+   "id": "grand12:mitsubishi-lancer-evolution-vi-tommi-m-kinen-edition:1",
+   "label": "Mitsubishi Lancer Evo VI TME"
+  },
+  {
+   "source": "grand12",
+   "car": "Subaru Impreza (World Rally Team livery)",
+   "chapter": "Rally legends",
+   "t0": 295.05,
+   "t1": 298.7,
+   "id": "grand12:subaru-impreza-world-rally-team-livery:1",
+   "label": "Subaru Impreza, WRT colours"
+  },
+  {
+   "source": "grand12",
+   "car": "Lancia Delta Integrale",
+   "chapter": "Rally legends",
+   "t0": 300.55,
+   "t1": 307.7,
+   "id": "grand12:lancia-delta-integrale:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Ford Escort RS Cosworth",
+   "chapter": "Rally legends",
+   "t0": 308.3,
+   "t1": 309.95,
+   "id": "grand12:ford-escort-rs-cosworth:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Ford Escort RS Cosworth",
+   "chapter": "Rally legends",
+   "t0": 311.8,
+   "t1": 314.7,
+   "id": "grand12:ford-escort-rs-cosworth:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Classic Mini (rally #37)",
+   "chapter": "Rally legends",
+   "t0": 319.05,
+   "t1": 321.2,
+   "id": "grand12:classic-mini-rally-37:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Toyota GR Yaris rally car",
+   "chapter": "Rally legends",
+   "t0": 323.05,
+   "t1": 325.45,
+   "id": "grand12:toyota-gr-yaris-rally-car:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Alpine A310",
+   "chapter": "Rally legends",
+   "t0": 327.3,
+   "t1": 328.95,
+   "id": "grand12:alpine-a310:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Alpine A310",
+   "chapter": "Rally legends",
+   "t0": 329.55,
+   "t1": 332.2,
+   "id": "grand12:alpine-a310:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Prodrift drift cars",
+   "chapter": "Drift cars",
+   "t0": 335.3,
+   "t1": 336.45,
+   "id": "grand12:prodrift-drift-cars:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Prodrift drift cars",
+   "chapter": "Drift cars",
+   "t0": 337.05,
+   "t1": 338.45,
+   "id": "grand12:prodrift-drift-cars:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Prodrift drift cars",
+   "chapter": "Drift cars",
+   "t0": 339.05,
+   "t1": 340.7,
+   "id": "grand12:prodrift-drift-cars:3"
+  },
+  {
+   "source": "grand12",
+   "car": "Ford Mustang \"Eleanor\" GT500",
+   "chapter": "Muscle and classics",
+   "t0": 345.05,
+   "t1": 349.45,
+   "id": "grand12:ford-mustang-eleanor-gt500:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Chevrolet Corvette C2 Sting Ray",
+   "chapter": "Muscle and classics",
+   "t0": 350.05,
+   "t1": 354.2,
+   "id": "grand12:chevrolet-corvette-c2-sting-ray:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Chevrolet Corvette C2 Sting Ray",
+   "chapter": "Muscle and classics",
+   "t0": 354.8,
+   "t1": 356.45,
+   "id": "grand12:chevrolet-corvette-c2-sting-ray:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Chevrolet Chevelle SS",
+   "chapter": "Muscle and classics",
+   "t0": 357.05,
+   "t1": 361.2,
+   "id": "grand12:chevrolet-chevelle-ss:1"
+  },
+  {
+   "source": "grand12",
+   "car": "1959 Chevrolet El Camino",
+   "chapter": "Muscle and classics",
+   "t0": 361.8,
+   "t1": 366.95,
+   "id": "grand12:1959-chevrolet-el-camino:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Cadillac DeVille",
+   "chapter": "Muscle and classics",
+   "t0": 370.05,
+   "t1": 372.45,
+   "id": "grand12:cadillac-deville:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Chevrolet C10 and older Chevrolet pickup",
+   "chapter": "Muscle and classics",
+   "t0": 373.05,
+   "t1": 374.95,
+   "id": "grand12:chevrolet-c10-and-older-chevrolet-pickup:1",
+   "label": "Chevrolet C10 pickups"
+  },
+  {
+   "source": "grand12",
+   "car": "Chevrolet C10 and older Chevrolet pickup",
+   "chapter": "Muscle and classics",
+   "t0": 376.8,
+   "t1": 378.2,
+   "id": "grand12:chevrolet-c10-and-older-chevrolet-pickup:2",
+   "label": "Chevrolet C10 pickups"
+  },
+  {
+   "source": "grand12",
+   "car": "Dodge Challenger (sheriff livery)",
+   "chapter": "Muscle and classics",
+   "t0": 378.8,
+   "t1": 379.7,
+   "id": "grand12:dodge-challenger-sheriff-livery:1",
+   "label": "Dodge Challenger"
+  },
+  {
+   "source": "grand12",
+   "car": "Dodge Challenger (sheriff livery)",
+   "chapter": "Muscle and classics",
+   "t0": 380.3,
+   "t1": 381.95,
+   "id": "grand12:dodge-challenger-sheriff-livery:2",
+   "label": "Dodge Challenger"
+  },
+  {
+   "source": "grand12",
+   "car": "Shelby Cobra",
+   "chapter": "Muscle and classics",
+   "t0": 385.05,
+   "t1": 386.45,
+   "id": "grand12:shelby-cobra:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Pontiac Firebird Trans Am",
+   "chapter": "Muscle and classics",
+   "t0": 387.05,
+   "t1": 388.7,
+   "id": "grand12:pontiac-firebird-trans-am:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Pontiac Firebird Trans Am",
+   "chapter": "Muscle and classics",
+   "t0": 389.3,
+   "t1": 392.2,
+   "id": "grand12:pontiac-firebird-trans-am:2"
+  },
+  {
+   "source": "grand12",
+   "car": "1951 Mercury Eight",
+   "chapter": "Muscle and classics",
+   "t0": 392.8,
+   "t1": 397.95,
+   "id": "grand12:1951-mercury-eight:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Mercedes-Benz W108",
+   "chapter": "Muscle and classics",
+   "t0": 398.55,
+   "t1": 405.2,
+   "id": "grand12:mercedes-benz-w108:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Rolls-Royce Camargue",
+   "chapter": "Muscle and classics",
+   "t0": 405.8,
+   "t1": 406.95,
+   "id": "grand12:rolls-royce-camargue:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Volkswagen Beetle",
+   "chapter": "Muscle and classics",
+   "t0": 408.8,
+   "t1": 413.2,
+   "id": "grand12:volkswagen-beetle:1"
+  },
+  {
+   "source": "grand12",
+   "car": "BMW Z8",
+   "chapter": "Muscle and classics",
+   "t0": 413.8,
+   "t1": 417.7,
+   "id": "grand12:bmw-z8:1"
+  },
+  {
+   "source": "grand12",
+   "car": "BMW Z8",
+   "chapter": "Muscle and classics",
+   "t0": 418.3,
+   "t1": 419.2,
+   "id": "grand12:bmw-z8:2"
+  },
+  {
+   "source": "grand12",
+   "car": "BMW M3 (E92)",
+   "chapter": "Muscle and classics",
+   "t0": 419.8,
+   "t1": 421.2,
+   "id": "grand12:bmw-m3-e92:1"
+  },
+  {
+   "source": "grand12",
+   "car": "BMW M3 (E92)",
+   "chapter": "Muscle and classics",
+   "t0": 421.8,
+   "t1": 425.7,
+   "id": "grand12:bmw-m3-e92:2"
+  },
+  {
+   "source": "grand12",
+   "car": "Caterham Seven",
+   "chapter": "Muscle and classics",
+   "t0": 426.3,
+   "t1": 431.7,
+   "id": "grand12:caterham-seven:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Land Rover Defender",
+   "chapter": "Muscle and classics",
+   "t0": 432.3,
+   "t1": 433.95,
+   "id": "grand12:land-rover-defender:1"
+  },
+  {
+   "source": "grand12",
+   "car": "Land Rover Defender",
+   "chapter": "Muscle and classics",
+   "t0": 434.55,
+   "t1": 436.2,
+   "id": "grand12:land-rover-defender:2"
+  },
+  {
+   "source": "expo",
+   "car": "MHero I",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 12.05,
+   "t1": 15.95,
+   "id": "expo:mhero-i:1"
+  },
+  {
+   "source": "expo",
+   "car": "MHero I",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 16.55,
+   "t1": 20.45,
+   "id": "expo:mhero-i:2"
+  },
+  {
+   "source": "expo",
+   "car": "MHero I",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 21.05,
+   "t1": 25.7,
+   "id": "expo:mhero-i:3"
+  },
+  {
+   "source": "expo",
+   "car": "MHero II",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 26.3,
+   "t1": 30.95,
+   "id": "expo:mhero-ii:1"
+  },
+  {
+   "source": "expo",
+   "car": "MHero II",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 31.55,
+   "t1": 36.45,
+   "id": "expo:mhero-ii:2"
+  },
+  {
+   "source": "expo",
+   "car": "Ineos Grenadier, base",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 37.05,
+   "t1": 46.7,
+   "id": "expo:ineos-grenadier-base:1"
+  },
+  {
+   "source": "expo",
+   "car": "Ineos Grenadier, full option",
+   "chapter": "",
+   "t0": 47.3,
+   "t1": 51.7,
+   "id": "expo:ineos-grenadier-full-option:1"
+  },
+  {
+   "source": "expo",
+   "car": "Ineos Grenadier, full option",
+   "chapter": "",
+   "t0": 52.3,
+   "t1": 57.2,
+   "id": "expo:ineos-grenadier-full-option:2"
+  },
+  {
+   "source": "expo",
+   "car": "Ineos Grenadier, camping build",
+   "chapter": "",
+   "t0": 57.8,
+   "t1": 58.7,
+   "id": "expo:ineos-grenadier-camping-build:1"
+  },
+  {
+   "source": "expo",
+   "car": "Ineos Grenadier, camping build",
+   "chapter": "",
+   "t0": 59.3,
+   "t1": 61.45,
+   "id": "expo:ineos-grenadier-camping-build:2"
+  },
+  {
+   "source": "expo",
+   "car": "Jetour G700",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 62.05,
+   "t1": 64.45,
+   "id": "expo:jetour-g700:1"
+  },
+  {
+   "source": "expo",
+   "car": "Jetour G700",
+   "chapter": "New 4X4S And Stand Prices",
+   "t0": 65.05,
+   "t1": 67.7,
+   "id": "expo:jetour-g700:2"
+  },
+  {
+   "source": "expo",
+   "car": "Nissan Patrol Y61",
+   "chapter": "The Builds",
+   "t0": 68.3,
+   "t1": 69.45,
+   "id": "expo:nissan-patrol-y61:1"
+  },
+  {
+   "source": "expo",
+   "car": "Nissan Patrol Y61",
+   "chapter": "The Builds",
+   "t0": 70.05,
+   "t1": 70.95,
+   "id": "expo:nissan-patrol-y61:2"
+  },
+  {
+   "source": "expo",
+   "car": "Nissan Patrol Y61",
+   "chapter": "The Builds",
+   "t0": 71.55,
+   "t1": 74.2,
+   "id": "expo:nissan-patrol-y61:3"
+  },
+  {
+   "source": "expo",
+   "car": "Nissan Patrol Y61",
+   "chapter": "The Builds",
+   "t0": 74.8,
+   "t1": 76.95,
+   "id": "expo:nissan-patrol-y61:4"
+  },
+  {
+   "source": "expo",
+   "car": "Land Cruiser 80 \"Godzilla\"",
+   "chapter": "The Builds",
+   "t0": 77.55,
+   "t1": 81.7,
+   "id": "expo:land-cruiser-80-godzilla:1"
+  },
+  {
+   "source": "expo",
+   "car": "Land Cruiser 100",
+   "chapter": "The Builds",
+   "t0": 82.3,
+   "t1": 83.95,
+   "id": "expo:land-cruiser-100:1"
+  },
+  {
+   "source": "expo",
+   "car": "Land Cruiser 100",
+   "chapter": "The Builds",
+   "t0": 84.55,
+   "t1": 87.7,
+   "id": "expo:land-cruiser-100:2"
+  },
+  {
+   "source": "expo",
+   "car": "Land Cruiser 70 LX",
+   "chapter": "The Builds",
+   "t0": 88.3,
+   "t1": 93.45,
+   "id": "expo:land-cruiser-70-lx:1"
+  },
+  {
+   "source": "expo",
+   "car": "Ford F-150 Raptor",
+   "chapter": "The Builds",
+   "t0": 94.05,
+   "t1": 98.2,
+   "id": "expo:ford-f-150-raptor:1"
+  },
+  {
+   "source": "expo",
+   "car": "Chevrolet Silverado",
+   "chapter": "The Builds",
+   "t0": 98.8,
+   "t1": 102.45,
+   "id": "expo:chevrolet-silverado:1"
+  },
+  {
+   "source": "expo",
+   "car": "\"Fatboy\" Ford pickup",
+   "chapter": "",
+   "t0": 103.05,
+   "t1": 106.45,
+   "id": "expo:fatboy-ford-pickup:1"
+  },
+  {
+   "source": "expo",
+   "car": "Porsche Cayenne (Off-Road Masters)",
+   "chapter": "The Builds",
+   "t0": 107.05,
+   "t1": 107.95,
+   "id": "expo:porsche-cayenne-off-road-masters:1",
+   "label": "Porsche Cayenne off-roader"
+  },
+  {
+   "source": "expo",
+   "car": "Porsche Cayenne (Off-Road Masters)",
+   "chapter": "The Builds",
+   "t0": 109.8,
+   "t1": 110.95,
+   "id": "expo:porsche-cayenne-off-road-masters:2",
+   "label": "Porsche Cayenne off-roader"
+  },
+  {
+   "source": "expo",
+   "car": "Jeep Wrangler (Jeepers Edition)",
+   "chapter": "The Builds",
+   "t0": 111.55,
+   "t1": 114.95,
+   "id": "expo:jeep-wrangler-jeepers-edition:1",
+   "label": "Jeep Wrangler Jeepers Edition"
+  },
+  {
+   "source": "expo",
+   "car": "Homebrew Suzuki Jimny",
+   "chapter": "Customs And Classics",
+   "t0": 115.55,
+   "t1": 117.45,
+   "id": "expo:homebrew-suzuki-jimny:1"
+  },
+  {
+   "source": "expo",
+   "car": "Homebrew Suzuki Jimny",
+   "chapter": "Customs And Classics",
+   "t0": 118.05,
+   "t1": 120.2,
+   "id": "expo:homebrew-suzuki-jimny:2"
+  },
+  {
+   "source": "expo",
+   "car": "Homebrew G88",
+   "chapter": "Customs And Classics",
+   "t0": 122.05,
+   "t1": 122.95,
+   "id": "expo:homebrew-g88:1"
+  },
+  {
+   "source": "expo",
+   "car": "Homebrew G88",
+   "chapter": "Customs And Classics",
+   "t0": 123.55,
+   "t1": 124.95,
+   "id": "expo:homebrew-g88:2"
+  },
+  {
+   "source": "expo",
+   "car": "2002 Ford Thunderbird",
+   "chapter": "Customs And Classics",
+   "t0": 125.55,
+   "t1": 127.45,
+   "id": "expo:2002-ford-thunderbird:1"
+  },
+  {
+   "source": "expo",
+   "car": "2002 Ford Thunderbird",
+   "chapter": "Customs And Classics",
+   "t0": 128.05,
+   "t1": 130.2,
+   "id": "expo:2002-ford-thunderbird:2"
+  },
+  {
+   "source": "expo",
+   "car": "2002 Ford Thunderbird",
+   "chapter": "Customs And Classics",
+   "t0": 130.8,
+   "t1": 133.2,
+   "id": "expo:2002-ford-thunderbird:3"
+  },
+  {
+   "source": "expo",
+   "car": "Jaguar E-Type 4.2",
+   "chapter": "Customs And Classics",
+   "t0": 133.8,
+   "t1": 134.95,
+   "id": "expo:jaguar-e-type-4-2:1"
+  },
+  {
+   "source": "expo",
+   "car": "Jaguar E-Type 4.2",
+   "chapter": "Customs And Classics",
+   "t0": 135.55,
+   "t1": 136.7,
+   "id": "expo:jaguar-e-type-4-2:2"
+  },
+  {
+   "source": "expo",
+   "car": "Jaguar E-Type 4.2",
+   "chapter": "Customs And Classics",
+   "t0": 137.3,
+   "t1": 139.2,
+   "id": "expo:jaguar-e-type-4-2:3"
+  },
+  {
+   "source": "expo",
+   "car": "Plymouth Fury Gran Coupe",
+   "chapter": "Customs And Classics",
+   "t0": 141.05,
+   "t1": 141.95,
+   "id": "expo:plymouth-fury-gran-coupe:1"
+  },
+  {
+   "source": "expo",
+   "car": "Plymouth Fury Gran Coupe",
+   "chapter": "Customs And Classics",
+   "t0": 142.55,
+   "t1": 143.95,
+   "id": "expo:plymouth-fury-gran-coupe:2"
+  },
+  {
+   "source": "expo",
+   "car": "Harley chopper",
+   "chapter": "Customs And Classics",
+   "t0": 144.55,
+   "t1": 145.95,
+   "id": "expo:harley-chopper:1"
+  },
+  {
+   "source": "expo",
+   "car": "Harley chopper",
+   "chapter": "Customs And Classics",
+   "t0": 146.55,
+   "t1": 147.95,
+   "id": "expo:harley-chopper:2"
+  },
+  {
+   "source": "expo",
+   "car": "Pocket bikes",
+   "chapter": "Customs And Classics",
+   "t0": 148.55,
+   "t1": 151.95,
+   "id": "expo:pocket-bikes:1"
+  },
+  {
+   "source": "expo",
+   "car": "Modified RAM TRX",
+   "chapter": "The Car Park",
+   "t0": 152.55,
+   "t1": 163.95,
+   "id": "expo:modified-ram-trx:1"
+  },
+  {
+   "source": "expo",
+   "car": "Ford Bronco Raptor",
+   "chapter": "The Car Park",
+   "t0": 164.55,
+   "t1": 165.95,
+   "id": "expo:ford-bronco-raptor:1"
+  },
+  {
+   "source": "expo",
+   "car": "Ford Bronco Raptor",
+   "chapter": "The Car Park",
+   "t0": 166.55,
+   "t1": 168.45,
+   "id": "expo:ford-bronco-raptor:2"
+  },
+  {
+   "source": "expo",
+   "car": "Range Rover Sport Overfinch",
+   "chapter": "The Car Park",
+   "t0": 169.05,
+   "t1": 170.45,
+   "id": "expo:range-rover-sport-overfinch:1"
+  },
+  {
+   "source": "expo",
+   "car": "Range Rover Sport Overfinch",
+   "chapter": "The Car Park",
+   "t0": 171.05,
+   "t1": 173.2,
+   "id": "expo:range-rover-sport-overfinch:2"
+  },
+  {
+   "source": "expo",
+   "car": "Porsche 911 Turbo Cabriolet (997)",
+   "chapter": "The Car Park",
+   "t0": 173.8,
+   "t1": 175.95,
+   "id": "expo:porsche-911-turbo-cabriolet-997:1",
+   "label": "Porsche 911 Turbo Cabriolet"
+  },
+  {
+   "source": "expo",
+   "car": "Porsche 911 Turbo Cabriolet (997)",
+   "chapter": "The Car Park",
+   "t0": 176.55,
+   "t1": 178.95,
+   "id": "expo:porsche-911-turbo-cabriolet-997:2",
+   "label": "Porsche 911 Turbo Cabriolet"
+  },
+  {
+   "source": "expo",
+   "car": "BMW M2",
+   "chapter": "The Car Park",
+   "t0": 179.55,
+   "t1": 181.7,
+   "id": "expo:bmw-m2:1"
+  },
+  {
+   "source": "expo",
+   "car": "BMW M2",
+   "chapter": "The Car Park",
+   "t0": 182.3,
+   "t1": 184.95,
+   "id": "expo:bmw-m2:2"
+  },
+  {
+   "source": "expo",
+   "car": "Subaru Impreza WRX wagon",
+   "chapter": "The Car Park",
+   "t0": 185.55,
+   "t1": 187.2,
+   "id": "expo:subaru-impreza-wrx-wagon:1"
+  },
+  {
+   "source": "expo",
+   "car": "Subaru Impreza WRX wagon",
+   "chapter": "The Car Park",
+   "t0": 188.05,
+   "t1": 189.95,
+   "id": "expo:subaru-impreza-wrx-wagon:2"
+  },
+  {
+   "source": "expo",
+   "car": "Buick Riviera boattail",
+   "chapter": "The Car Park",
+   "t0": 190.55,
+   "t1": 192.2,
+   "id": "expo:buick-riviera-boattail:1"
+  },
+  {
+   "source": "expo",
+   "car": "Buick Riviera boattail",
+   "chapter": "The Car Park",
+   "t0": 192.8,
+   "t1": 194.7,
+   "id": "expo:buick-riviera-boattail:2"
+  },
+  {
+   "source": "expo",
+   "car": "Mercedes-Benz 450 SLC",
+   "chapter": "The Car Park",
+   "t0": 195.3,
+   "t1": 197.95,
+   "id": "expo:mercedes-benz-450-slc:1"
+  },
+  {
+   "source": "expo",
+   "car": "Mercedes-Benz 450 SLC",
+   "chapter": "The Car Park",
+   "t0": 198.55,
+   "t1": 201.7,
+   "id": "expo:mercedes-benz-450-slc:2"
+  },
+  {
+   "source": "expo",
+   "car": "Cadillac Coupe de Ville",
+   "chapter": "The Car Park",
+   "t0": 202.3,
+   "t1": 203.7,
+   "id": "expo:cadillac-coupe-de-ville:1"
+  },
+  {
+   "source": "expo",
+   "car": "Cadillac Coupe de Ville",
+   "chapter": "The Car Park",
+   "t0": 204.3,
+   "t1": 205.7,
+   "id": "expo:cadillac-coupe-de-ville:2"
+  },
+  {
+   "source": "expo",
+   "car": "Suzuki Hayabusa",
+   "chapter": "The Car Park",
+   "t0": 206.3,
+   "t1": 207.7,
+   "id": "expo:suzuki-hayabusa:1"
+  },
+  {
+   "source": "expo",
+   "car": "Suzuki Hayabusa",
+   "chapter": "The Car Park",
+   "t0": 208.3,
+   "t1": 209.7,
+   "id": "expo:suzuki-hayabusa:2"
+  },
+  {
+   "source": "expo",
+   "car": "Harley-Davidson Road Glide & Street Glide",
+   "chapter": "",
+   "t0": 210.3,
+   "t1": 211.2,
+   "id": "expo:harley-davidson-road-glide-street-glide:1",
+   "label": "Harley Road Glide & Street Glide"
+  },
+  {
+   "source": "expo",
+   "car": "Harley-Davidson Road Glide & Street Glide",
+   "chapter": "",
+   "t0": 211.8,
+   "t1": 214.2,
+   "id": "expo:harley-davidson-road-glide-street-glide:2",
+   "label": "Harley Road Glide & Street Glide"
+  }
+ ]
+}
