@@ -1,10 +1,10 @@
 """
 Topic discovery from real search demand.
 
-Your analytics said 91.4% of views arrive via YouTube search and only 3.8% via
-the Shorts feed. Rather than fight that, this module leans into it: it harvests
-YouTube's own autocomplete — the literal phrases people type — and ranks them
-by demand against how contested they already are.
+Most of this channel's views come from YouTube search, not the Shorts feed.
+Rather than fight that, this module leans into it: it harvests YouTube's own
+autocomplete — the literal phrases people type — and ranks them by demand
+against how contested they already are.
 
 The alphabet-expansion trick ("best suv uae a", "... b", ...) is how you pull
 hundreds of real suggestions out of an endpoint that returns ten at a time.
